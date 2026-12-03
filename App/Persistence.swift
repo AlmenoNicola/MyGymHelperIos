@@ -244,9 +244,10 @@ final class WorkoutListStore {
         return l.id
     }
 
-    /// Dalla scheda Esercizi: aggiunge l'esercizio con i parametri di partenza (una volta sola per elenco).
-    func addToList(_ id: UUID, exerciseID: String) {
-        update(id) { l in if !l.exerciseIDs.contains(exerciseID) { l.items.append(WorkoutItem(exerciseID: exerciseID)) } }
+    /// Dalla scheda Esercizi: aggiunge l'esercizio con i parametri di partenza (una volta sola per elenco);
+    /// plank e simili a tempo (3 × 30 s, WorkoutItem.newFor).
+    func addToList(_ id: UUID, exercise: CatalogExercise) {
+        update(id) { l in if !l.exerciseIDs.contains(exercise.id) { l.items.append(WorkoutItem.newFor(exercise)) } }
     }
     func addItem(_ item: WorkoutItem, to id: UUID) { update(id) { $0.items.append(item) } }
     func updateItem(_ item: WorkoutItem, in id: UUID) {

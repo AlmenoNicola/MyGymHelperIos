@@ -17,7 +17,11 @@ struct DisclaimerView: View {
                 ScrollView {
                     LegalDocumentView(name: "disclaimer").glassCard()
                 }
-                Toggle(isOn: $understood) { Text("disclaimer.check").appType(.secondary) }
+                // Testo dell'accettazione lungo (27 novembre 2026): va su piu' righe, senza rimpicciolirsi.
+                Toggle(isOn: $understood) {
+                    Text("disclaimer.check").appType(.secondary)
+                        .lineLimit(nil).minimumScaleFactor(1).fixedSize(horizontal: false, vertical: true)
+                }
                     .tint(Theme.accent)
                     .glassCard(padding: 16)
                 Button(action: onAccept) {

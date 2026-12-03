@@ -91,11 +91,15 @@ private struct PlansMarketing: View {
         Row(id: "compare.catalogFull", tiers: [false, true]),
         Row(id: "compare.lists", tiers: [false, true]),
         Row(id: "compare.variedSets", tiers: [false, true]),
+        // Correzione di ripetizioni e peso in pausa e nel riepilogo (30 novembre 2026, Feature.sessionCorrection).
+        Row(id: "compare.sessionCorrection", tiers: [false, true]),
         Row(id: "compare.fixedCoaching", tiers: [false, true]),
         Row(id: "compare.nutrition", tiers: [false, true]),
         Row(id: "compare.adaptive", tiers: [false, true]),
         Row(id: "compare.import", tiers: [false, true]),
         Row(id: "compare.homeEquipment", tiers: [false, true]),
+        // Pillole "Attrezzo" nelle ricerche degli esercizi (30 novembre 2026, Feature.equipmentPills).
+        Row(id: "compare.equipmentPills", tiers: [false, true]),
         Row(id: "compare.customPlans", tiers: [false, true]),
         Row(id: "compare.profileStats", tiers: [false, true]),
         Row(id: "compare.meals", tiers: [false, true])

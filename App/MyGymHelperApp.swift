@@ -8,10 +8,22 @@ struct MyGymHelperApp: App {
     @State private var account = AccountService()
     @AppStorage(Disclaimer.acceptedDefaultsKey) private var disclaimerAccepted = false
     @AppStorage(ConsentStore.decidedKey) private var consentDecided = false
+    /// Versione del disclaimer accettata: con una versione diversa da Disclaimer.version va accettato di nuovo.
+    @AppStorage(Disclaimer.acceptedVersionDefaultsKey) private var disclaimerVersion: String?
     @Environment(\.scenePhase) private var scenePhase
+    /// App gia' aperta dopo l'accesso: resta aperta anche se la sessione sparisce per un attimo al rientro nell'app;
+    /// si torna all'accesso solo dopo "Esci" (19 novembre 2026).
+    @State private var entered = false
+
+    /// Accesso mancante: copre l'app solo prima del primo ingresso o dopo un'uscita chiesta dall'utente.
+    private var needsLogin: Bool {
+        account.loginRequired && (!account.sessionKnown || !account.isSignedIn) && (!entered || account.signedOutByUser)
+    }
 
     init() {
         ErrorReporter.shared.install()     // prima di tutto: eccezioni non gestite salvate e proposte al riavvio
+        // Promemoria degli allenamenti (30 novembre 2026): la notifica toccata apre la scheda Allenamento.
+        ReminderService.shared.install()
         // Apple Salute nascosto e spento (9 novembre 2026): chi l'aveva acceso non scrive più gli allenamenti
         if !AppFeatures.healthSyncEnabled {
             UserDefaults.standard.set(false, forKey: HealthKitService.enabledKey)
@@ -42,13 +54,19 @@ struct MyGymHelperApp: App {
                 .onOpenURL { url in _ = SpotifyRemote.shared.handle(url: url) }
                 .onChange(of: scenePhase) { _, phase in
                     // Rinnovi, scadenze o acquisti fatti altrove: si ricontrolla tornando nell'app.
-                    if phase == .active { Task { await subscriptions.refresh() } }
+                    // Promemoria: a ogni apertura si riprogrammano le notifiche dei prossimi giorni.
+                    if phase == .active {
+                        Task { await subscriptions.refresh() }
+                        Task { await ReminderService.shared.schedule() }
+                    }
                 }
                 .modelContainer(PersistenceController.container)
+                .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { entered = true } }
                 // Copertina a tutto schermo finché mancano disclaimer, scelta sul consenso o accesso (obbligatorio dal
                 // 9 novembre 2026). Il contenuto della copertina non eredita l'ambiente qui sopra: l'account si passa a parte.
-                .fullScreenCover(isPresented: .constant(!disclaimerAccepted || !consentDecided
-                                                        || (account.loginRequired && (!account.sessionKnown || !account.isSignedIn)))) {
+                .fullScreenCover(isPresented: .constant(Disclaimer.needsAcceptance(accepted: disclaimerAccepted, acceptedVersion: disclaimerVersion)
+                                                        || !consentDecided
+                                                        || needsLogin)) {
                     OnboardingFlow()
                         .environment(account)
                         .appType(.body)

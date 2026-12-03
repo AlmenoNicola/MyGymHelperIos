@@ -32,6 +32,8 @@ struct TrainingPlansView: View {
                     .frame(maxWidth: .infinity)
                     .glassCard()
                 } else {
+                    // Scheda lasciata a meta' (app chiusa dal sistema): Riprendi / Scarta.
+                    UnsavedPlanCard()
                     ImportButtons(model: importer, kind: .training)
 
                     if plans.isEmpty {
@@ -92,6 +94,8 @@ struct TrainingDraft: Identifiable {
     /// Scheda importata da file o foto: se a qualche esercizio mancano serie, ripetizioni o peso, i campi si
     /// evidenziano e prima di salvare si chiede conferma all'utente.
     var checkMissing = false
+    /// Scheda "Su misura" da modificare (19 novembre 2026, id di CustomPlanRecord): si salva sulla scheda dell'app.
+    var customID: String? = nil
 }
 
 struct NutritionDraft: Identifiable {
@@ -131,8 +135,9 @@ final class PlanImportModel {
     func blank(kind: PlanKind) {
         switch kind {
         case .training:
+            // Un allenamento vuoto: gli esercizi si aggiungono dal catalogo ("Aggiungi esercizio") o a mano.
             trainingDraft = TrainingDraft(name: String(localized: "plans.review.newName"),
-                                          plan: TrainingPlan(days: [PlanDay(title: "", entries: [PlanEntry(name: "")])]),
+                                          plan: TrainingPlan(days: [PlanDay(title: "", entries: [])]),
                                           sourceText: "")
         case .nutrition:
             nutritionDraft = NutritionDraft(plan: ParsedNutritionPlan(), sourceText: "")
@@ -370,6 +375,19 @@ extension PlanEntry {
     /// "4 × 8–10 · 60 kg · 90 s"; serie diverse: "10 × 40 kg · 8 × 50 kg · 90 s" (? = dato mancante).
     var summary: String {
         var parts: [String] = []
+        // A tempo (19 novembre 2026): "3 × 30 s · 60 s"; serie diverse "30 s · 45 s × 5 kg · 60 s".
+        if timed {
+            if !perSet.isEmpty {
+                parts = perSet.map { p in
+                    (p.reps.map { TimedRules.format($0) } ?? "?") + ((p.weightKg ?? 0) > 0 ? " × " + p.weightKg!.kgText : "")
+                }
+            } else {
+                parts.append("\(sets.map(String.init) ?? "?") × " + (repsMin.map { TimedRules.format($0) } ?? "?"))
+                if let weightKg, weightKg > 0 { parts.append(weightKg.kgText) }
+            }
+            if let restSeconds { parts.append("\(restSeconds) s") }
+            return parts.joined(separator: " · ")
+        }
         if !perSet.isEmpty {
             parts = perSet.map { p in "\(p.reps.map(String.init) ?? "?") × " + ((p.weightKg ?? 0) > 0 ? p.weightKg!.kgText : "—") }
             if let restSeconds { parts.append("\(restSeconds) s") }
@@ -387,22 +405,50 @@ extension PlanEntry {
 
 // MARK: - Revisione modificabile
 
-/// L'estrazione e' euristica: prima di salvare l'utente controlla e corregge ogni riga.
+/// Editor della scheda (scritta a mano, letta da un file o "Su misura"): prima di salvare l'utente controlla e corregge
+/// ogni riga. Dal 19 novembre 2026:
+/// - "Aggiungi esercizio" apre il catalogo con Cerca, figura e filtri (come Aggiungi esercizio in Allenamento); resta
+///   "Scrivi il nome a mano" per un esercizio che non c'e';
+/// - ogni esercizio scelto ha "Cambia esercizio" (stesso catalogo, con i suoi muscoli gia' scelti);
+/// - "Ripetizioni" o "Tempo" per ogni esercizio;
+/// - mentre si scrive, la scheda si salva come bozza: se il sistema chiude l'app, riaprendola si puo' riprendere.
+/// Scheda "Su misura" (`TrainingDraft.customID`): si salva sulla scheda dell'app, solo con esercizi del catalogo.
 struct TrainingPlanReviewView: View {
-    @State var draft: TrainingDraft
+    @State private var draft: TrainingDraft
     let record: TrainingPlanRecord?
+    /// Scheda nuova salvata: se ne apre il dettaglio (card "Crea una scheda").
+    var onSaved: ((TrainingPlanRecord) -> Void)? = nil
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(CatalogStore.self) private var catalog
     @State private var confirmMissing = false
+    /// Nome e scheda all'apertura: la bozza si salva solo se qualcosa e' cambiato.
+    private let original: TrainingDraft
+    /// Scelta dal catalogo in corso: allenamento e voce da cambiare (nil = esercizio nuovo).
+    @State private var picking: PlanPickRequest?
+    @State private var closing = false
+
+    init(draft: TrainingDraft, record: TrainingPlanRecord?, onSaved: ((TrainingPlanRecord) -> Void)? = nil) {
+        _draft = State(initialValue: draft)
+        self.original = draft
+        self.record = record
+        self.onSaved = onSaved
+    }
+
+    /// Scheda "Su misura" in modifica, se c'e'.
+    private var custom: CustomPlanRecord? { draft.customID.flatMap { CustomPlanStore.shared.record(id: $0) } }
 
     /// Dati che la lettura (AI + regole) non ha trovato: si evidenziano e si chiede conferma prima di importare.
     private var gaps: [PlanAI.Gap] { draft.checkMissing ? PlanAI.gaps(cleaned) : [] }
 
     private var cleaned: TrainingPlan {
-        TrainingPlan(days: draft.plan.days.compactMap { day in
-            let entries = day.entries.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty }
-            return entries.isEmpty ? nil : PlanDay(id: day.id, title: day.title, entries: entries)
+        let onlyCatalog = draft.customID != nil
+        return TrainingPlan(days: draft.plan.days.compactMap { day in
+            let entries = day.entries.filter { !$0.name.trimmingCharacters(in: .whitespaces).isEmpty && (!onlyCatalog || $0.exerciseID != nil) }
+            // Si tiene anche la chiave del titolo (schede "Su misura").
+            var d = day
+            d.entries = entries
+            return entries.isEmpty ? nil : d
         })
     }
 
@@ -427,11 +473,21 @@ struct TrainingPlanReviewView: View {
                         ForEach($day.entries) { $entry in
                             EntryEditor(entry: $entry, match: PlanAI.exercise(for: entry, in: catalog.all),
                                         missing: draft.checkMissing && !entry.name.trimmingCharacters(in: .whitespaces).isEmpty
-                                            ? PlanAI.missing(entry) : [])
+                                            ? PlanAI.missing(entry) : [],
+                                        onPick: { picking = PlanPickRequest(dayID: day.id, entryID: entry.id) })
                         }
                         .onDelete { day.entries.remove(atOffsets: $0) }
-                        Button { day.entries.append(PlanEntry(name: "")) } label: {
-                            Label("plans.review.addEntry", systemImage: "plus")
+                        if day.entries.isEmpty {
+                            Text("plans.review.emptyDay").appType(.caption).foregroundStyle(.secondary)
+                        }
+                        // Esercizio dal catalogo (Cerca, figura, filtri) o, se non c'e', scritto a mano.
+                        Button { picking = PlanPickRequest(dayID: day.id, entryID: nil) } label: {
+                            Label("plans.review.addExercise", systemImage: "plus.circle.fill")
+                        }
+                        if draft.customID == nil {
+                            Button { day.entries.append(PlanEntry(name: "")) } label: {
+                                Label("plans.review.addManual", systemImage: "square.and.pencil")
+                            }
                         }
                         if draft.plan.days.count > 1 {
                             Button(role: .destructive) {
@@ -445,7 +501,7 @@ struct TrainingPlanReviewView: View {
                     }
                 }
                 Section {
-                    Button { draft.plan.days.append(PlanDay(title: "", entries: [PlanEntry(name: "")])) } label: {
+                    Button { draft.plan.days.append(PlanDay(title: "", entries: [])) } label: {
                         Label("plans.review.addDay", systemImage: "calendar.badge.plus")
                     }
                 }
@@ -462,10 +518,26 @@ struct TrainingPlanReviewView: View {
             .navigationTitle(Text("plans.review.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("info.cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("info.cancel") { close() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("plans.review.save") { if gaps.isEmpty { save() } else { confirmMissing = true } }
                         .disabled(cleaned.days.isEmpty)
+                }
+            }
+            // Bozza: salvata poco dopo ogni modifica (solo se qualcosa e' cambiato rispetto all'apertura).
+            .task(id: PlanDraftKey(name: draft.name, plan: draft.plan)) {
+                guard !closing, draft.name != original.name || draft.plan != original.plan else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled, !closing else { return }
+                DraftStore.shared.savePlan(PlanDraft(savedAt: Date(), name: draft.name, plan: draft.plan,
+                                                     recordID: record?.id, customID: draft.customID))
+            }
+            .sheet(item: $picking) { request in
+                NavigationStack {
+                    AddExerciseView(picking: replacingExercise(request)) { ex in pick(ex, for: request) }
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) { Button("info.cancel") { picking = nil } }
+                        }
                 }
             }
             .alert("plans.confirm.title", isPresented: $confirmMissing) {
@@ -488,18 +560,60 @@ struct TrainingPlanReviewView: View {
             + String(localized: "plans.confirm.question")
     }
 
+    /// Esercizio della voce da cambiare ("Cambia esercizio"), se e' del catalogo.
+    private func replacingExercise(_ request: PlanPickRequest) -> CatalogExercise? {
+        guard let id = request.entryID,
+              let entry = draft.plan.days.first(where: { $0.id == request.dayID })?.entries.first(where: { $0.id == id })
+        else { return nil }
+        return PlanAI.exercise(for: entry, in: catalog.all)
+    }
+
+    /// Esercizio scelto dal catalogo: voce nuova in fondo all'allenamento o al posto di quella da cambiare.
+    private func pick(_ ex: CatalogExercise, for request: PlanPickRequest) {
+        guard let d = draft.plan.days.firstIndex(where: { $0.id == request.dayID }) else { picking = nil; return }
+        if let id = request.entryID, let e = draft.plan.days[d].entries.firstIndex(where: { $0.id == id }) {
+            draft.plan.days[d].entries[e] = draft.plan.days[d].entries[e].replacedWith(ex)
+        } else {
+            draft.plan.days[d].entries.append(PlanEntry.forExercise(ex))
+        }
+        picking = nil
+    }
+
+    /// Chiusura senza salvare: la bozza si toglie.
+    private func close() {
+        closing = true
+        DraftStore.shared.clearPlan()
+        dismiss()
+    }
+
     private func save() {
-        guard let data = try? JSONEncoder().encode(cleaned) else { return }
+        closing = true
+        DraftStore.shared.clearPlan()
         let name = draft.name.trimmingCharacters(in: .whitespaces)
         let finalName = name.isEmpty ? String(localized: "plans.review.newName") : name
+        if let custom {
+            // Scheda "Su misura": stessi id e nome; gli allenamenti tornano con le loro chiavi di titolo.
+            var r = custom
+            r.name = finalName
+            r.plan = CustomPlanEditing.fromTrainingPlan(original: custom.plan, edited: cleaned,
+                                                        title: { NSLocalizedString($0, comment: "") })
+            CustomPlanStore.shared.save(r)
+            dismiss()
+            return
+        }
+        guard let data = try? JSONEncoder().encode(cleaned) else { return }
+        var created: TrainingPlanRecord?
         if let record {
             record.name = finalName
             record.data = data
         } else {
-            context.insert(TrainingPlanRecord(name: finalName, data: data))
+            let r = TrainingPlanRecord(name: finalName, data: data)
+            context.insert(r)
+            created = r
         }
         try? context.save()
         dismiss()
+        if let created { onSaved?(created) }
     }
 }
 
@@ -514,11 +628,29 @@ private func missingText(_ missing: [PlanAI.Missing]) -> String {
     }.joined(separator: ", ")
 }
 
+/// Scelta dal catalogo nell'editor della scheda: allenamento e voce da cambiare (nil = esercizio nuovo).
+struct PlanPickRequest: Identifiable {
+    let id = UUID()
+    let dayID: UUID
+    let entryID: UUID?
+}
+
+/// Nome e scheda in modifica: quando cambiano si salva la bozza.
+private struct PlanDraftKey: Equatable {
+    let name: String
+    let plan: TrainingPlan
+}
+
+/// Una voce della scheda. Esercizio del catalogo: nome fisso con "Cambia esercizio" (19 novembre 2026); voce scritta a
+/// mano: nome libero con i suggerimenti dal catalogo e "Scegli dal catalogo". Sotto: "Ripetizioni" o "Tempo", serie,
+/// ripetizioni (o secondi), peso e pausa.
 private struct EntryEditor: View {
     @Binding var entry: PlanEntry
     let match: CatalogExercise?
     /// Dati non trovati nella scheda importata: si evidenziano.
     var missing: [PlanAI.Missing] = []
+    /// "Cambia esercizio" / "Scegli dal catalogo".
+    var onPick: () -> Void = {}
     @Environment(CatalogStore.self) private var catalog
     /// Nome appena preso da una proposta: quel cambio di nome non toglie il collegamento al catalogo.
     @State private var pickedName: String?
@@ -532,14 +664,28 @@ private struct EntryEditor: View {
             .filter { $0.name.compare(text, options: [.caseInsensitive, .diacriticInsensitive]) != .orderedSame }
     }
 
+    /// Voce scelta dal catalogo: il nome non si scrive, si cambia con "Cambia esercizio".
+    private var linked: Bool { entry.exerciseID != nil && match?.id == entry.exerciseID }
+
+    private var repsTitle: LocalizedStringKey { entry.timed ? "plans.review.seconds" : "plans.review.reps" }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField("plans.review.exercise", text: $entry.name).appType(.secondary, weight: .bold)
-                // Nome cambiato a mano: il collegamento al catalogo si rifa' dal nome
-                .onChange(of: entry.name) { _, new in
-                    if new != pickedName { entry.exerciseID = nil }
-                    pickedName = nil
-                }
+            if linked {
+                Text(verbatim: entry.name).appType(.secondary, weight: .bold)
+            } else {
+                TextField("plans.review.exercise", text: $entry.name).appType(.secondary, weight: .bold)
+                    // Nome cambiato a mano: il collegamento al catalogo si rifa' dal nome
+                    .onChange(of: entry.name) { _, new in
+                        if new != pickedName { entry.exerciseID = nil }
+                        pickedName = nil
+                    }
+            }
+            Button(action: onPick) {
+                Label(linked ? "plans.review.change" : "plans.review.pick", systemImage: "arrow.left.arrow.right")
+                    .appType(.secondary).lineLimit(1)
+            }
+            .buttonStyle(.borderless)
             // Esercizio preso dall'elenco: la voce diventa collegata, come se l'avesse trovata l'importazione
             if !proposals.isEmpty {
                 Text("plans.review.pickHint").appType(.caption).foregroundStyle(.secondary)
@@ -548,6 +694,7 @@ private struct EntryEditor: View {
                         pickedName = ex.name
                         entry.name = ex.name
                         entry.exerciseID = ex.id
+                        entry = entry.withTimed(TimedRules.isTimedByDefault(ex))
                     } label: {
                         Label { Text(verbatim: ex.name).appType(.secondary).lineLimit(1) } icon: {
                             Image(systemName: "plus.circle.fill").foregroundStyle(Theme.accent)
@@ -557,14 +704,28 @@ private struct EntryEditor: View {
                     .buttonStyle(.plain)
                 }
             }
+            // "Ripetizioni" o "Tempo": a tempo i valori della serie sono secondi di tenuta.
+            Picker("timed.mode", selection: Binding(get: { entry.timed }, set: { entry = entry.withTimed($0) })) {
+                Text("timed.modeReps").tag(false)
+                Text("timed.modeTime").tag(true)
+            }
+            .pickerStyle(.segmented)
             if !entry.perSet.isEmpty {
                 variedSets
             } else {
                 HStack(spacing: 8) {
                     numberField("plans.review.sets", value: $entry.sets, missing: missing.contains(.sets))
-                    numberField("plans.review.repsMin", value: $entry.repsMin, missing: missing.contains(.reps))
-                    numberField("plans.review.repsMax", value: $entry.repsMax, missing: missing.contains(.reps))
+                    if entry.timed {
+                        // A tempo un valore solo: i secondi di tenuta di ogni serie.
+                        numberField(repsTitle, value: Binding(get: { entry.repsMin },
+                                                              set: { entry.repsMin = $0; entry.repsMax = $0 }),
+                                    missing: missing.contains(.reps))
+                    } else {
+                        numberField("plans.review.repsMin", value: $entry.repsMin, missing: missing.contains(.reps))
+                        numberField("plans.review.repsMax", value: $entry.repsMax, missing: missing.contains(.reps))
+                    }
                 }
+                .id(entry.timed)
                 HStack(spacing: 8) {
                     weightField("plans.review.weight", value: $entry.weightKg, missing: missing.contains(.weight))
                     numberField("plans.review.rest", value: $entry.restSeconds)
@@ -573,7 +734,9 @@ private struct EntryEditor: View {
             if !missing.isEmpty {
                 Text("plans.review.missingFields \(missingText(missing))").appType(.caption).foregroundStyle(.orange)
             }
-            if let match {
+            if linked {
+                EmptyView()
+            } else if let match {
                 Text("plans.detail.matched \(match.name)").appType(.caption).foregroundStyle(Theme.accentSoft)
             } else if !entry.name.isEmpty {
                 Text("plans.review.noMatch").appType(.caption).foregroundStyle(.secondary)
@@ -589,7 +752,7 @@ private struct EntryEditor: View {
             ForEach(0..<entry.perSet.count, id: \.self) { i in
                 HStack(spacing: 8) {
                     Text(verbatim: "\(i + 1)").appType(.secondary, weight: .bold).foregroundStyle(Theme.accent).frame(width: 20)
-                    numberField("plans.review.reps", value: setReps(i),
+                    numberField(repsTitle, value: setReps(i),
                                 missing: missing.contains(.reps) && i < entry.perSet.count && entry.perSet[i].reps == nil)
                     weightField("plans.review.weight", value: setWeight(i),
                                 missing: missing.contains(.weight) && i < entry.perSet.count && (entry.perSet[i].weightKg ?? 0) <= 0)

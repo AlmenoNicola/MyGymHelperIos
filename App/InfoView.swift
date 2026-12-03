@@ -136,6 +136,10 @@ struct InfoView: View {
                     NavigationLink { AudioSettingsView() } label: { row("audio.title", "person.wave.2.fill") }
                         .tutorialTarget(TutorialTarget.infoAudio)
                     Divider().overlay(Color.primary.opacity(0.15))
+                    // Promemoria degli allenamenti (30 novembre 2026).
+                    NavigationLink { RemindersView() } label: { row("reminder.title", "alarm.fill") }
+                        .tutorialTarget(TutorialTarget.infoReminders)
+                    Divider().overlay(Color.primary.opacity(0.15))
                     NavigationLink { CalibrationView() } label: { row("calib.open", "slider.horizontal.3") }
                 }
                 .buttonStyle(.plain)

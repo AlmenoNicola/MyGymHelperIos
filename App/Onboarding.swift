@@ -7,10 +7,13 @@ import MyGymHelperCore
 struct OnboardingFlow: View {
     @AppStorage(Disclaimer.acceptedDefaultsKey) private var disclaimerAccepted = false
     @AppStorage(ConsentStore.decidedKey) private var consentDecided = false
+    @AppStorage(Disclaimer.acceptedVersionDefaultsKey) private var disclaimerVersion: String?
     @Environment(AccountService.self) private var account
 
     var body: some View {
-        if !disclaimerAccepted {
+        // Disclaimer mai accettato o accettato in una versione precedente (27 novembre 2026): si accetta di nuovo,
+        // senza richiedere consenso e accesso se erano gia' stati dati.
+        if Disclaimer.needsAcceptance(accepted: disclaimerAccepted, acceptedVersion: disclaimerVersion) {
             DisclaimerView {
                 ConsentStore.recordDisclaimerAccepted()
                 disclaimerAccepted = true

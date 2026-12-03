@@ -49,32 +49,133 @@ struct CustomPlansSection: View {
 
 /// Card "Crea la tua scheda": apre l'editor della scheda su misura (Pro); nel Free con lucchetto e invito ai piani.
 /// Usata nella schermata Schede pronte e in Allenamento (sotto la card dell'elenco).
+/// Card "Crea una scheda" in Allenamento (18 novembre 2026), solo Pro, con due pulsanti:
+/// - "Su misura": il modulo di "Crea la tua scheda" (dati, obiettivo, allenamenti a settimana);
+/// - "Da lista di esercizi": la scheda scritta a mano, con gli esercizi scelti dal catalogo (stesso editor di
+///   Esercizi > Schede). Si salva come scheda "Fatta da te" e poi se ne apre il dettaglio.
+/// Le schede sono dati sulla salute: senza consenso, "Da lista di esercizi" chiede prima il consenso.
+/// `prominent` = primo uso senza elenchi (in cima alla pagina): "Su misura" e' il pulsante principale.
+/// Nel Free la card si vede con il lucchetto. Come CreatePlanCard su Android.
 struct CreatePlanCard: View {
     let tier: SubscriptionTier
+    var prominent = false
+    @AppStorage(ConsentStore.grantedAtKey) private var consentAt = 0.0
+    @State private var openTailored = false
+    @State private var draft: TrainingDraft?
+    @State private var askConsent = false
+    @State private var showConsent = false
+    /// Scheda appena salvata: se ne apre il dettaglio.
+    @State private var savedPlan: TrainingPlanRecord?
+    @State private var showSaved = false
+
+    private var tailoredOK: Bool { FeatureGate.isAvailable(.customPlans, for: tier) }
+    private var fromListOK: Bool { FeatureGate.isAvailable(.uploadTrainingAndNutritionPlans, for: tier) }
 
     var body: some View {
-        if FeatureGate.isAvailable(.customPlans, for: tier) {
-            NavigationLink { CustomPlanEditorView(editID: nil) } label: { card(available: true) }
-                .buttonStyle(.plain)
-        } else {
-            card(available: false)
+        VStack(spacing: 12) {
+            // Scheda lasciata a meta' (app chiusa dal sistema): Riprendi / Scarta, sopra la card.
+            if tailoredOK || fromListOK { UnsavedPlanCard(onSaved: open) }
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Image(systemName: "slider.horizontal.3").foregroundStyle(Theme.highlight).appFont(.title3)
+                    Text("custom.createCard.title").appType(.cardTitle).lineLimit(1).minimumScaleFactor(0.7)
+                    Spacer()
+                }
+                Text("custom.createCard.summary").appType(.caption).foregroundStyle(.secondary)
+                if tailoredOK || fromListOK {
+                    if tailoredOK {
+                        if prominent {
+                            Button { openTailored = true } label: {
+                                Label("custom.createCard.tailored", systemImage: "slider.horizontal.3").appType(.cta)
+                                    .lineLimit(1).frame(maxWidth: .infinity).padding(.vertical, 6)
+                            }
+                            .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                        } else {
+                            Button { openTailored = true } label: {
+                                Label("custom.createCard.tailored", systemImage: "slider.horizontal.3")
+                                    .lineLimit(1).frame(maxWidth: .infinity)
+                            }
+                            .buttonStyle(.glass).appType(.button)
+                        }
+                    }
+                    if fromListOK {
+                        Button {
+                            if consentAt == 0 { askConsent = true; return }
+                            // Un allenamento vuoto: gli esercizi si aggiungono dal catalogo ("Aggiungi esercizio").
+                            draft = TrainingDraft(name: String(localized: "plans.review.newName"),
+                                                  plan: TrainingPlan(days: [PlanDay(title: "", entries: [])]), sourceText: "")
+                        } label: {
+                            Label("custom.createCard.fromList", systemImage: "list.bullet")
+                                .lineLimit(1).frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.glass).appType(.button)
+                    }
+                    // Senza consenso ai dati sulla salute la scheda non si potrebbe salvare: si chiede prima il consenso.
+                    if askConsent && consentAt == 0 {
+                        VStack(spacing: 10) {
+                            Label("plans.list.needConsent", systemImage: "lock.fill").appType(.secondary)
+                            Button("consent.open") { showConsent = true }
+                                .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    // Free: la card si vede, con l'invito ai piani
+                    LockedNote(key: "presets.locked")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard()
         }
+        .navigationDestination(isPresented: $openTailored) { CustomPlanEditorView(editID: nil) }
+        .navigationDestination(isPresented: $showSaved) {
+            if let savedPlan { TrainingPlanDetailView(record: savedPlan) }
+        }
+        .sheet(item: $draft) { d in TrainingPlanReviewView(draft: d, record: nil, onSaved: open) }
+        .sheet(isPresented: $showConsent) { ConsentView { } }
     }
 
-    private func card(available: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Image(systemName: "slider.horizontal.3").foregroundStyle(Theme.highlight).appFont(.title3)
-                Text("custom.create").appType(.cardTitle).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer()
-                if available { Image(systemName: "chevron.right").foregroundStyle(.secondary) }
+    /// Scheda nuova salvata: si chiude l'editor e se ne apre il dettaglio.
+    private func open(_ record: TrainingPlanRecord) {
+        savedPlan = record
+        // Prima si chiude il foglio dell'editor, poi si apre il dettaglio (due cambi di navigazione insieme non vanno)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { showSaved = true }
+    }
+}
+
+/// "Scheda non salvata" (19 novembre 2026): se il sistema ha chiuso l'app mentre si scriveva una scheda, qui si puo'
+/// riprenderla ("Riprendi", riapre l'editor com'era) o scartarla.
+struct UnsavedPlanCard: View {
+    var onSaved: ((TrainingPlanRecord) -> Void)? = nil
+    @Query private var records: [TrainingPlanRecord]
+    @State private var open: TrainingDraft?
+    @State private var openRecord: TrainingPlanRecord?
+    private var drafts: DraftStore { DraftStore.shared }
+
+    var body: some View {
+        if let d = drafts.plan {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("resume.plan.title", systemImage: "square.and.pencil").appType(.cardTitle).foregroundStyle(Theme.accent)
+                Text("resume.plan.body \(d.name.trimmingCharacters(in: .whitespaces).isEmpty ? String(localized: "plans.review.newName") : d.name)")
+                    .appType(.secondary).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button { drafts.clearPlan() } label: {
+                        Label("resume.discard", systemImage: "xmark").lineLimit(1).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass).appType(.button)
+                    Button {
+                        openRecord = d.recordID.flatMap { id in records.first { $0.id == id } }
+                        open = TrainingDraft(name: d.name, plan: d.plan, sourceText: "", customID: d.customID)
+                    } label: {
+                        Label("resume.continue", systemImage: "square.and.pencil").lineLimit(1).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                }
             }
-            Text("custom.create.summary").appType(.caption).foregroundStyle(.secondary)
-            // Free: la card si vede, con l'invito ai piani
-            if !available { LockedNote(key: "presets.locked") }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tintedCard(Theme.accent)
+            .sheet(item: $open) { draft in TrainingPlanReviewView(draft: draft, record: openRecord, onSaved: onSaved) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
     }
 }
 
@@ -144,6 +245,9 @@ struct CustomPlanNotesView: View {
 struct CustomPlanActions: View {
     let record: CustomPlanRecord
     @Environment(\.dismiss) private var dismiss
+    @Environment(CatalogStore.self) private var catalog
+    /// "Modifica esercizi" (19 novembre 2026): stesso editor delle schede scritte a mano.
+    @State private var editing: TrainingDraft?
     @State private var renaming = false
     @State private var newName = ""
     @State private var deleting = false
@@ -151,6 +255,14 @@ struct CustomPlanActions: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            Button {
+                editing = TrainingDraft(name: record.name,
+                                        plan: CustomPlanEditing.toTrainingPlan(record.plan, catalog: catalog.all, title: { loc($0) }),
+                                        sourceText: "", customID: record.id)
+            } label: {
+                Label("custom.edit", systemImage: "pencil.line").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
             HStack(spacing: 8) {
                 Button { newName = record.name; renaming = true } label: {
                     Label("custom.rename", systemImage: "pencil").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
@@ -175,6 +287,7 @@ struct CustomPlanActions: View {
             .disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("info.cancel", role: .cancel) { }
         }
+        .sheet(item: $editing) { d in TrainingPlanReviewView(draft: d, record: nil) }
         .alert("custom.deleteTitle", isPresented: $deleting) {
             Button("custom.delete", role: .destructive) {
                 store.delete(record.id)

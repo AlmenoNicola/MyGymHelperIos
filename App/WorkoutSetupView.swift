@@ -37,19 +37,18 @@ struct WorkoutSetupView: View {
             VStack(spacing: 20) {
                 ScreenHeader(symbol: "bolt.heart.fill", title: "setup.title", subtitle: "setup.subtitle")
                     .tutorialTarget(TutorialTarget.tabWorkout)
+                // Esercizio interrotto (app chiusa dal sistema): Riprendi / Scarta.
+                ResumeSessionCard { sessionTarget = $0 }
                 if showCreateFirst {
-                    // Nessun elenco (Pro): subito "Crea la tua scheda" (stessa destinazione della card nelle schede)
-                    // e sotto "Aggiungi esercizio"
-                    NavigationLink { CustomPlanEditorView(editID: nil) } label: {
-                        Label("custom.create", systemImage: "slider.horizontal.3").appType(.cta).lineLimit(1)
-                            .frame(maxWidth: .infinity).padding(.vertical, 6)
-                    }
-                    .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
-                    .tutorialTarget(TutorialTarget.workoutList)
+                    // Primo uso (Pro): card "Crea una scheda" (su misura o da lista di esercizi); sotto resta la
+                    // possibilita' di aggiungere esercizi singoli.
+                    CreatePlanCard(tier: tier, prominent: true)
+                        .tutorialTarget(TutorialTarget.workoutList)
                     AddExerciseButton()
                 } else {
                     listCard.tutorialTarget(TutorialTarget.workoutList)
-                    // "Crea la tua scheda" sotto il riquadro dell'elenco (se non c'e' gia' in cima)
+                    // "Crea una scheda" (su misura o da lista di esercizi, 18 novembre 2026) sotto il riquadro
+                    // dell'elenco. Senza elenchi (Pro) e' gia' in cima, quindi qui non si ripete.
                     CreatePlanCard(tier: tier)
                 }
                 // "Schede pronte" in un riquadro a parte, chiuso all'inizio (tutorial: passo "presets")
@@ -315,6 +314,62 @@ struct WorkoutSetupView: View {
     }
 }
 
+/// "Allenamento interrotto" (19 novembre 2026): se il sistema ha chiuso l'app a meta' di un esercizio, in cima ad
+/// Allenamento si propone di riprenderlo dalla pausa prima della serie successiva ("Riprendi") oppure di chiuderlo
+/// salvando le serie gia' fatte ("Scarta").
+private struct ResumeSessionCard: View {
+    var onResume: (SessionTarget) -> Void
+    @Environment(CatalogStore.self) private var catalog
+    @Environment(\.modelContext) private var context
+    @AppStorage(ConsentStore.grantedAtKey) private var consentAt = 0.0
+    private var drafts: DraftStore { DraftStore.shared }
+
+    var body: some View {
+        if let d = drafts.session {
+            let exercise = d.exerciseID.isEmpty ? nil : catalog.exercise(id: d.exerciseID)
+            let name = exercise?.name ?? (d.exerciseName.isEmpty ? String(localized: "setup.noExercise") : d.exerciseName)
+            VStack(alignment: .leading, spacing: 10) {
+                Label("resume.session.title", systemImage: "clock.arrow.circlepath")
+                    .appType(.cardTitle).foregroundStyle(Theme.accent)
+                Text("resume.session.body \(name) \(d.doneSets) \(d.totalSets)").appType(.secondary).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Button { discard(d, exercise: exercise) } label: {
+                        Label("resume.discard", systemImage: "xmark").lineLimit(1).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glass).appType(.button)
+                    Button {
+                        // La bozza resta finche' la sessione ripresa non salva la serie successiva (o finisce).
+                        onResume(SessionTarget(exercise: exercise, parameters: d.parameters, listID: d.listID, itemID: d.itemID,
+                                               movement: d.axis, resume: d))
+                    } label: {
+                        Label("resume.continue", systemImage: "play.fill").lineLimit(1).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .tintedCard(Theme.accent)
+        }
+    }
+
+    /// "Scarta": le serie gia' fatte si salvano nello storico (e l'esercizio dell'elenco diventa verde), poi la bozza si toglie.
+    private func discard(_ d: SessionDraft, exercise: CatalogExercise?) {
+        if !d.records.isEmpty {
+            if let listID = d.listID, let itemID = d.itemID {
+                let kcal = CalorieEstimator.exerciseKcal(sets: d.setRecords, restSeconds: d.restSeconds,
+                                                         isCompound: exercise?.isCompound ?? false,
+                                                         bodyWeightKg: ProfileData.bodyWeightKg(), timed: d.timed)
+                WorkoutListStore.shared.setDone(itemID, in: listID, kcal: kcal)
+            }
+            if consentAt > 0 {
+                context.insert(SessionRecords.make(d))
+                try? context.save()
+            }
+        }
+        drafts.clearSession()
+    }
+}
+
 /// "Aggiungi esercizio": pulsante secondario a tutta larghezza (testo e icona nel colore d'accento) che apre la
 /// schermata Aggiungi esercizi. Sta dentro la card dell'elenco (o sotto "Crea la tua scheda" se non ci sono elenchi).
 private struct AddExerciseButton: View {
@@ -356,13 +411,30 @@ struct AddExerciseView: View {
     @State private var kind: ExerciseKind?
     /// Filtro "Corpo libero": solo esercizi senza attrezzi.
     @State private var bodyweight = false
+    /// Pillole "Attrezzo" scelte (piano Pro, 30 novembre 2026).
+    @State private var equipment: Set<String> = []
     /// Esercizi mostrati (a pagine da 40: il catalogo ne ha quasi 900). Cambiando un filtro si riparte da 40.
     @State private var shown = CatalogFilter.pageSize
     @Query(sort: \WorkoutSessionRecord.startedAt) private var sessions: [WorkoutSessionRecord]
     /// Riquadro "Consigliati per te": chiuso all'inizio.
     @State private var recommendedOpen = false
+    /// Scelta di un esercizio per l'editor della scheda (19 novembre 2026): toccando un esercizio si chiama `onSelect`.
+    private var onSelect: ((CatalogExercise) -> Void)? = nil
+    /// Esercizio da cambiare nella scheda ("Cambia esercizio"), nil = esercizio nuovo.
+    private var pickingReplacing: CatalogExercise? = nil
 
     init() {}
+
+    /// Scelta dal catalogo per l'editor della scheda: `replacing` = esercizio da cambiare (i suoi muscoli principali
+    /// sono gia' scelti sulla figura).
+    init(picking replacing: CatalogExercise?, onSelect: @escaping (CatalogExercise) -> Void) {
+        self.onSelect = onSelect
+        pickingReplacing = replacing
+        if let replacing {
+            _selected = State(initialValue: WorkoutListLogic.alternativeMuscles(replacing))
+            _side = State(initialValue: WorkoutListLogic.alternativeOnBack(replacing) ? .back : .front)
+        }
+    }
 
     /// Scelta dell'esercizio alternativo a `original` (con i suoi parametri); `canReplace` = sessione di un esercizio
     /// dell'elenco.
@@ -380,12 +452,13 @@ struct AddExerciseView: View {
     private var store: WorkoutListStore { WorkoutListStore.shared }
     private var list: WorkoutListStore.WorkoutList? { store.list(AppSettings.shared.currentListID) }
     private var results: [CatalogExercise] {
-        let pool = CatalogFilter.byKind(CatalogFilter.bodyweightOnly(equipmentFiltered(catalog.visible(for: tier), tier: tier),
-                                                                    on: bodyweight), kind: kind)
+        // Ricerca per nome dell'esercizio, dei muscoli o della zona (pillFiltered): qui la query non si ripete.
+        let pool = pillFiltered(catalog.visible(for: tier), tier: tier, bodyweight: bodyweight, kind: kind,
+                                equipment: equipment, query: query)
         if let alternativeFor {
-            return WorkoutListLogic.alternatives(pool, original: alternativeFor, selected: selected, query: query)
+            return WorkoutListLogic.alternatives(pool, original: alternativeFor, selected: selected, query: "")
         }
-        return WorkoutListLogic.browse(pool, selected: selected, query: query)
+        return WorkoutListLogic.browse(pool, selected: selected, query: "")
     }
 
     /// "Consigliati per te" (Pro, prima in Esercizi; spostato qui il 9 novembre 2026): 3 esercizi per i muscoli scelti
@@ -393,7 +466,7 @@ struct AddExerciseView: View {
     /// Esclusi gli esercizi già nell'elenco; rispetta i filtri attrezzi a disposizione e corpo libero.
     private var recommendations: [Recommendation] {
         // Nascosto per il momento (HiddenForNow): cosi' i consigli non si calcolano nemmeno
-        guard HiddenForNow.recommendedExercises, alternativeFor == nil,
+        guard HiddenForNow.recommendedExercises, alternativeFor == nil, onSelect == nil,
               FeatureGate.isAvailable(.fixedCoaching, for: tier) else { return [] }
         let inList = Set(list?.exerciseIDs ?? [])
         let targets = selected.isEmpty
@@ -409,7 +482,16 @@ struct AddExerciseView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                if let alternativeFor {
+                if onSelect != nil {
+                    // Scelta per l'editor della scheda: "Aggiungi esercizio" o "Cambia esercizio".
+                    ScreenHeader(symbol: pickingReplacing == nil ? "plus.circle.fill" : "arrow.left.arrow.right.circle.fill",
+                                 title: pickingReplacing == nil ? "plans.picker.add" : "plans.picker.change",
+                                 subtitle: "plans.review.title")
+                    if let pickingReplacing {
+                        Text("plans.picker.replacing \(pickingReplacing.name)").appType(.caption).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else if let alternativeFor {
                     ScreenHeader(symbol: "arrow.left.arrow.right.circle.fill", title: "alternative.title",
                                  subtitle: "alternative.subtitle \(alternativeFor.name)")
                     Text("alternative.note").appType(.caption).foregroundStyle(.secondary)
@@ -450,10 +532,13 @@ struct AddExerciseView: View {
             BodyMapView(side: side, selected: $selected).frame(height: 300)
             // Muscoli scelti (anche quelli dell'altro lato) con la X per toglierne uno
             SelectedMuscleChips(selected: $selected)
+            // Zone del corpo (30 novembre 2026): un tocco sceglie tutti i muscoli della zona sulla figura.
+            RegionChips(selected: $selected)
             // Attrezzi a disposizione sotto la figura, dentro i filtri (9 novembre 2026).
             if AppFlags.homeEquipment { HomeEquipmentSection(tier: tier) }
             KindChips(kind: $kind)
             BodyweightChip(on: $bodyweight)
+            EquipmentChips(tier: tier, selected: $equipment)
             EquipmentFilterChip(tier: tier)
             Text(LocalizedStringKey(selected.isEmpty ? "workout.allExercises" : "workout.filtered"))
                 .appType(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
@@ -466,6 +551,7 @@ struct AddExerciseView: View {
         .onChange(of: query) { _, _ in shown = CatalogFilter.pageSize }
         .onChange(of: kind) { _, _ in shown = CatalogFilter.pageSize }
         .onChange(of: bodyweight) { _, _ in shown = CatalogFilter.pageSize }
+        .onChange(of: equipment) { _, _ in shown = CatalogFilter.pageSize }
         .onChange(of: AppSettings.shared.equipmentFilter) { _, _ in shown = CatalogFilter.pageSize }
         .onChange(of: AppSettings.shared.ownedEquipment) { _, _ in shown = CatalogFilter.pageSize }
 
@@ -486,12 +572,14 @@ struct AddExerciseView: View {
         }
         ForEach(items.prefix(shown)) { ex in
             Button {
+                // Scelta per la scheda: l'esercizio passa all'editor della scheda.
+                if let onSelect { onSelect(ex); return }
                 // Anche per l'esercizio alternativo si apre prima l'editor dei parametri
                 editTarget = EditTarget(exercise: ex, listID: nil, item: nil)
             } label: {
                 BrowseRow(exercise: ex, full: WorkoutListLogic.coversAll(ex, selected: selected),
-                          inList: onPick == nil && (list?.exerciseIDs.contains(ex.id) ?? false),
-                          symbol: onPick == nil ? "plus.circle.fill" : "arrow.left.arrow.right.circle.fill")
+                          inList: onPick == nil && onSelect == nil && (list?.exerciseIDs.contains(ex.id) ?? false),
+                          symbol: onPick == nil && pickingReplacing == nil ? "plus.circle.fill" : "arrow.left.arrow.right.circle.fill")
             }
             .buttonStyle(.plain)
         }
@@ -724,6 +812,8 @@ struct ItemEditorView: View {
     /// Righe: ogni riga = N serie uguali (le serie uguali consecutive stanno in una riga sola).
     @State private var groups: [SetGroup] = SetGroup.group(WorkoutItem.defaultParameters.targets)
     @State private var restSeconds = WorkoutItem.defaultParameters.restSeconds
+    /// "Ripetizioni" o "Tempo" (19 novembre 2026): a tempo le ripetizioni di ogni serie sono secondi di tenuta.
+    @State private var timed = false
     @State private var prefilled = false
     /// Revisione della scheda ogni due settimane (proposta in attesa e copia per tornare indietro).
     private var review: PlanReviewStore { PlanReviewStore.shared }
@@ -746,11 +836,36 @@ struct ItemEditorView: View {
         let list = rows
         return canVary ? list : Array(repeating: list[0], count: list.count)
     }
-    private var current: WorkoutParameters { WorkoutParameters.of(shown, restSeconds: restSeconds) }
+    private var current: WorkoutParameters { WorkoutParameters.of(shown, restSeconds: restSeconds, timed: timed) }
     /// Serie di tutte le righe, nell'ordine.
     private var rows: [SetTarget] {
         let r = SetGroup.expand(groups)
-        return r.isEmpty ? WorkoutItem.defaultParameters.targets : r
+        return r.isEmpty ? WorkoutItem.defaultFor(exercise).targets : r
+    }
+
+    /// Contatore del valore di ogni serie: ripetizioni o (a tempo) secondi di tenuta a passi di 5.
+    @ViewBuilder
+    private func valueRow(_ value: Binding<Int>) -> some View {
+        if timed {
+            CounterRow(title: "counter.seconds", value: value, range: WorkoutParameters.holdRange, step: WorkoutParameters.holdStep)
+        } else {
+            CounterRow(title: "counter.reps", value: value, range: WorkoutParameters.repsRange)
+        }
+    }
+
+    /// "Come si conta": Ripetizioni o Tempo. Cambiando modo i valori ripartono da quelli tipici (10 ripetizioni o 30 secondi).
+    private var modeCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("timed.mode").appType(.cardTitle)
+            Picker("timed.mode", selection: Binding(get: { timed }, set: { apply(current.withTimed($0)) })) {
+                Text("timed.modeReps").tag(false)
+                Text("timed.modeTime").tag(true)
+            }
+            .pickerStyle(.segmented)
+            if timed { Text("timed.modeNote").appType(.caption).foregroundStyle(.secondary) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
     }
 
     private var adaptive: AdaptiveAdvice? {
@@ -820,7 +935,10 @@ struct ItemEditorView: View {
 
                 if !exercise.images.isEmpty { ExercisePhotosCard(exercise: exercise) }
 
-                adviceSection
+                // A tempo niente consigli su peso e ripetizioni (i valori sono secondi di tenuta).
+                if !timed { adviceSection }
+
+                modeCard
 
                 if canVary {
                     variedSetsCard
@@ -828,7 +946,7 @@ struct ItemEditorView: View {
                     VStack(spacing: 18) {
                         CounterRow(title: "counter.sets", value: setsBinding, range: WorkoutParameters.setsRange)
                         Divider().overlay(Color.primary.opacity(0.15))
-                        CounterRow(title: "counter.reps", value: repsBinding, range: WorkoutParameters.repsRange)
+                        valueRow(repsBinding)
                         Divider().overlay(Color.primary.opacity(0.15))
                         CounterRow(title: "counter.rest", value: $restSeconds, range: WorkoutParameters.restRange, step: 15)
                         Divider().overlay(Color.primary.opacity(0.15))
@@ -839,7 +957,8 @@ struct ItemEditorView: View {
                     .glassCard()
                 }
 
-                movementPicker
+                // Asse del movimento: a tempo non si conta, quindi non serve.
+                if !timed { movementPicker }
 
                 // Fai esercizio alternativo anche dalla matita (solo riga dell'elenco, non durante la scelta di un'alternativa)
                 if onAlternative != nil, alternative == nil, item != nil {
@@ -963,7 +1082,7 @@ struct ItemEditorView: View {
                             }
                         }
                         CounterRow(title: "counter.sets", value: countBinding(i), range: 1...maxCount)
-                        CounterRow(title: "counter.reps", value: repsBinding(i), range: WorkoutParameters.repsRange)
+                        valueRow(repsBinding(i))
                         WeightRow(title: "setup.weight", value: weightBinding(i))
                     }
                     .padding(12)
@@ -1037,7 +1156,7 @@ struct ItemEditorView: View {
 
     private func apply(_ p: WorkoutParameters) {
         withAnimation(.snappy) {
-            groups = SetGroup.group(p.targets); restSeconds = p.restSeconds
+            groups = SetGroup.group(p.targets); restSeconds = p.restSeconds; timed = p.timed
         }
     }
 
@@ -1048,31 +1167,42 @@ struct ItemEditorView: View {
         prefilled = true
         // Esercizio alternativo: stesse serie, ripetizioni e pausa dell'originale (senza peso se a corpo libero);
         // niente valori dalla scheda o dall'ultima sessione.
+        // Alternativa: modo dell'alternativa (a tempo per plank e simili).
         if let alternative {
-            let p = WorkoutListLogic.alternativeParameters(alternative.parameters, alternative: exercise).clamped()
-            groups = SetGroup.group(p.targets); restSeconds = p.restSeconds
+            let p = WorkoutListLogic.alternativeParameters(alternative.parameters, alternative: exercise)
+                .withTimed(TimedRules.isTimedByDefault(exercise)).clamped()
+            groups = SetGroup.group(p.targets); restSeconds = p.restSeconds; timed = p.timed
             return
         }
-        if let item { groups = SetGroup.group(item.parameters.targets); restSeconds = item.restSeconds; return }
-        var p = WorkoutItem.defaultParameters
+        if let item {
+            groups = SetGroup.group(item.parameters.targets); restSeconds = item.restSeconds; timed = item.timed
+            return
+        }
+        // Esercizio nuovo: a tempo (3 × 30 s) per plank e simili, altrimenti a ripetizioni.
+        var p = WorkoutItem.defaultFor(exercise)
         if let t = CoachingService.planTarget(for: exercise, plans: plans) {
+            // Voce della scheda a tempo o a ripetizioni: vale il suo modo (con i suoi valori, se ci sono).
+            let base = p.withTimed(t.timed)
             p = t.perSet.isEmpty
-                ? WorkoutParameters(sets: t.sets ?? p.sets, reps: t.repsMin ?? p.reps, restSeconds: t.restSeconds ?? p.restSeconds,
-                                    weightKg: t.weightKg ?? p.weightKg)
-                : .of(t.perSet, restSeconds: t.restSeconds ?? p.restSeconds)
+                ? WorkoutParameters(sets: t.sets ?? base.sets, reps: t.repsMin ?? base.reps,
+                                    restSeconds: t.restSeconds ?? base.restSeconds, weightKg: t.weightKg ?? base.weightKg,
+                                    timed: t.timed)
+                : .of(t.perSet, restSeconds: t.restSeconds ?? base.restSeconds, timed: t.timed)
         }
         // Scheda aggiornata con la revisione dopo l'ultima sessione: valgono i valori della scheda.
         if let last = sessions.last(where: { $0.exerciseID == exercise.id }),
            !PlanReviewer.prefersPlan(review.state, exerciseID: exercise.id, lastSessionAt: last.startedAt) {
             let rest = last.restSeconds > 0 ? last.restSeconds : p.restSeconds
+            // Ultima sessione a tempo o a ripetizioni: si riprende il suo modo.
+            let base = p.withTimed(last.timed)
             p = last.isVaried
-                ? .of(last.plannedTargets, restSeconds: rest)
-                : WorkoutParameters(sets: last.plannedSets > 0 ? last.plannedSets : p.sets,
-                                    reps: last.plannedReps > 0 ? last.plannedReps : p.reps,
-                                    restSeconds: rest, weightKg: last.weightKg)
+                ? .of(last.plannedTargets, restSeconds: rest, timed: last.timed)
+                : WorkoutParameters(sets: last.plannedSets > 0 ? last.plannedSets : base.sets,
+                                    reps: last.plannedReps > 0 ? last.plannedReps : base.reps,
+                                    restSeconds: rest, weightKg: last.weightKg, timed: last.timed)
         }
         let c = p.clamped()
-        groups = SetGroup.group(c.targets); restSeconds = c.restSeconds
+        groups = SetGroup.group(c.targets); restSeconds = c.restSeconds; timed = c.timed
     }
 
     private func save() {
@@ -1110,6 +1240,14 @@ struct ItemEditorView: View {
 extension WorkoutParameters {
     /// "3 × 10 · 60 kg · 90 s"; serie diverse: "3 serie: 12/10/8 · 40/45/50 kg · 90 s".
     var summaryText: String {
+        // A tempo (19 novembre 2026): "3 × 30 s di tenuta · Corpo libero · 60 s".
+        if timed {
+            let holds = isVaried
+                ? String(localized: "sets.count \(targets.count)") + ": " + targets.map { TimedRules.format($0.reps) }.joined(separator: "/")
+                : String(localized: "timed.summary \(sets) \(TimedRules.format(reps))")
+            let weights = maxWeightKg > 0 ? maxWeightKg.kgText : String(localized: "setup.bodyweight")
+            return "\(holds) · \(weights) · \(restSeconds) s"
+        }
         if isVaried {
             let t = targets
             let weights = t.allSatisfy { $0.weightKg <= 0 } ? String(localized: "setup.bodyweight")

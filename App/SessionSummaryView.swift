@@ -33,19 +33,20 @@ struct SessionSummaryView: View {
     private var sessionKcal: Double {
         CalorieEstimator.exerciseKcal(sets: records, restSeconds: controller.restSeconds,
                                       isCompound: controller.exercise?.isCompound ?? false,
-                                      bodyWeightKg: ProfileData.bodyWeightKg())
+                                      bodyWeightKg: ProfileData.bodyWeightKg(), timed: controller.timed)
     }
 
     /// Regole fisse: con l'esercizio si usano multiarticolare/gambe reali; senza, si deduce dall'arto scelto.
     private var fixed: CoachingResult? {
-        guard FeatureGate.isAvailable(.fixedCoaching, for: tier), !records.isEmpty else { return nil }
+        // Esercizi a tempo: niente consigli su peso e ripetizioni (i valori sono secondi di tenuta).
+        guard FeatureGate.isAvailable(.fixedCoaching, for: tier), !records.isEmpty, !controller.timed else { return nil }
         let compound = controller.exercise?.isCompound ?? false
         let lower = controller.exercise?.isLowerBody ?? controller.position.isLowerBody
         return FixedCoaching.advise(sets: records.map(\.outcome), isCompound: compound, isLowerBody: lower)
     }
 
     private var adaptive: AdaptiveAdvice? {
-        guard FeatureGate.isAvailable(.adaptiveCoaching, for: tier), !records.isEmpty,
+        guard FeatureGate.isAvailable(.adaptiveCoaching, for: tier), !records.isEmpty, !controller.timed,
               let exercise = controller.exercise else { return nil }
         // La sessione appena salvata e' gia' nello storico: si esclude e si aggiunge quella in memoria.
         let past = sessions.filter { abs($0.startedAt.timeIntervalSince(controller.startedAt)) > 1 }
@@ -70,7 +71,13 @@ struct SessionSummaryView: View {
                     }
                     ForEach(records, id: \.number) { r in
                         HStack {
-                            Text("session.setResult \(r.number) \(r.doneReps) \(r.plannedReps)").appType(.cardTitle)
+                            // A tempo: secondi tenuti sui secondi previsti ("Serie 1: 25 s/30 s").
+                            if controller.timed {
+                                Text("timed.setResult \(r.number) \(TimedRules.format(r.doneReps)) \(TimedRules.format(r.plannedReps))")
+                                    .appType(.cardTitle)
+                            } else {
+                                Text("session.setResult \(r.number) \(r.doneReps) \(r.plannedReps)").appType(.cardTitle)
+                            }
                             Spacer()
                             // Serie diverse: il peso di ogni serie.
                             if controller.isVaried, controller.target(r.number).weightKg > 0 {
@@ -86,6 +93,8 @@ struct SessionSummaryView: View {
                         }
                     }
                     if records.isEmpty { Text("summary.empty").foregroundStyle(.secondary) }
+                    // Pro: correzione dell'ultima serie (dopo l'ultima serie non c'e' la pausa). Storico ed elenco si aggiornano.
+                    SetCorrectionButton(controller: controller, tier: tier, last: true)
                     // Calorie bruciate (stima) delle serie fatte
                     let kcal = CalorieEstimator.display(sessionKcal)
                     if kcal > 0 {
@@ -105,7 +114,7 @@ struct SessionSummaryView: View {
                 } else if let fixed {
                     AdviceCard(title: "advice.title", reasons: [fixed.reasonKey], parameters: fixed.applied(to: current),
                                details: fixed.advice.map { $0.textKey(bodyweight: current.maxWeightKg == 0) })
-                } else if !records.isEmpty {
+                } else if !records.isEmpty && !controller.timed {
                     LockedNote(key: "advice.locked").glassCard(padding: 16)
                 }
 
@@ -115,7 +124,7 @@ struct SessionSummaryView: View {
                 }
 
                 // Revisione della scheda ogni due settimane (Pro): la domanda compare a fine allenamento.
-                if saved, !records.isEmpty, let exercise = controller.exercise,
+                if saved, !records.isEmpty, !controller.timed, let exercise = controller.exercise,
                    FeatureGate.isAvailable(.adaptiveCoaching, for: tier) {
                     if reviewAnswered == true {
                         PlanReviewAnsweredNote(working: review.working, hasProposal: review.state.pending != nil)

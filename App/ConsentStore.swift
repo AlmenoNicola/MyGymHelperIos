@@ -8,12 +8,14 @@ enum ConsentStore {
     static let versionKey = "consent.health.version"
     static let decidedKey = "consent.health.decided"          // l'utente ha risposto (si' o non ora)
     static let disclaimerAtKey = "disclaimer.acceptedAt"
-    static let disclaimerVersionKey = "disclaimer.acceptedVersion"
+    static let disclaimerVersionKey = Disclaimer.acceptedVersionDefaultsKey
 
+    /// Salva la versione del disclaimer accettata (27 novembre 2026: Disclaimer.version, non piu' la versione generale
+    /// dei testi legali, che resta per il consenso ai dati sanitari). Con una versione diversa il disclaimer ricompare.
     static func recordDisclaimerAccepted() {
         let d = UserDefaults.standard
         d.set(Date().timeIntervalSince1970, forKey: disclaimerAtKey)
-        d.set(LegalDocument.version, forKey: disclaimerVersionKey)
+        d.set(Disclaimer.version, forKey: disclaimerVersionKey)
     }
 
     static func grant() {
@@ -56,6 +58,7 @@ enum LocalData {
         MonthlyPlanStore.shared.clear()      // scheda del mese rivista dall'AI (ricavata dallo storico)
         PlanReviewStore.shared.clear()       // revisione della scheda ogni due settimane (proposta e copia di prima)
         CustomPlanStore.shared.clear()       // schede create con "Crea la tua scheda"
+        DraftStore.shared.clear()            // esercizio interrotto e scheda non salvata da riprendere
     }
 
     /// Elimina tutti i dati locali dell'app (impostazioni incluse): al riavvio ricompaiono disclaimer e consenso.

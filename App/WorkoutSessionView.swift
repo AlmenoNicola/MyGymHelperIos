@@ -15,6 +15,8 @@ struct SessionTarget: Hashable, Identifiable {
     var replacingParameters: WorkoutParameters? = nil
     /// Asse del movimento scelto per questa sessione (esercizio alternativo); nil = dalla riga o dal catalogo.
     var movement: MovementAxis? = nil
+    /// Esercizio interrotto da riprendere (19 novembre 2026): niente "Pronto", si riparte dalla pausa.
+    var resume: SessionDraft? = nil
 
     static func == (a: SessionTarget, b: SessionTarget) -> Bool { a.id == b.id }
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -37,6 +39,26 @@ struct WorkoutSessionView: View {
         _target = State(initialValue: target)
         _position = State(initialValue: WorkoutListLogic.suggestedPosition(target.exercise))
         _parameters = State(initialValue: target.parameters)
+        if let resume = target.resume { _position = State(initialValue: resume.position) }
+    }
+
+    /// Crea il controller della sessione. A ogni serie finita si salva la bozza per riprendere se l'app viene chiusa;
+    /// a fine esercizio si toglie.
+    private static func makeController(target: SessionTarget, position: SensorPosition, parameters: WorkoutParameters,
+                                       axis: MovementAxis, catalog: CatalogStore) -> SessionController {
+        let settings = AppSettings.shared
+        return SessionController(position: position, tuning: settings.tuning(for: position),
+                                 parameters: parameters.clamped(), exercise: target.exercise,
+                                 options: .fromDefaults(), readAloud: settings.explainExercise,
+                                 axis: axis, listID: target.listID, itemID: target.itemID, resume: target.resume,
+                                 lastSetNotice: { [listID = target.listID, itemID = target.itemID] in
+            // Prossimo esercizio dell'elenco (o fine della giornata), letto dallo stato attuale dell'elenco.
+            WorkoutListLogic.lastSetNotice(WorkoutListStore.shared.list(listID)?.items, currentItemID: itemID) {
+                catalog.exercise(id: $0)
+            }
+        }, onProgress: { c in
+            if let draft = c.makeDraft() { DraftStore.shared.saveSession(draft) } else { DraftStore.shared.clearSession() }
+        })
     }
 
     var body: some View {
@@ -51,22 +73,19 @@ struct WorkoutSessionView: View {
                 parameters = next.parameters
             }
             .id(target.id)
+        } else if let resume = target.resume {
+            // Esercizio interrotto: niente "Pronto", il controller parte subito (dalla pausa prima della serie successiva).
+            Color.clear.appScreen().onAppear {
+                controller = Self.makeController(target: target, position: resume.position, parameters: resume.parameters,
+                                                 axis: resume.axis, catalog: catalog)
+            }
         } else {
             ReadyView(exercise: target.exercise, position: $position, parameters: $parameters,
                       replacing: target.replacing, axis: axis,
                       onAlternative: target.exercise == nil ? nil : { showAlternative = true },
                       onRestore: target.replacing == nil ? nil : restoreOriginal) {
-                let settings = AppSettings.shared
-                controller = SessionController(position: position, tuning: settings.tuning(for: position),
-                                               parameters: parameters.clamped(), exercise: target.exercise,
-                                               options: .fromDefaults(), readAloud: settings.explainExercise,
-                                               axis: axis,
-                                               lastSetNotice: { [catalog, listID = target.listID, itemID = target.itemID] in
-                    // Prossimo esercizio dell'elenco (o fine della giornata), letto dallo stato attuale dell'elenco.
-                    WorkoutListLogic.lastSetNotice(WorkoutListStore.shared.list(listID)?.items, currentItemID: itemID) {
-                        catalog.exercise(id: $0)
-                    }
-                })
+                controller = Self.makeController(target: target, position: position, parameters: parameters,
+                                                 axis: axis, catalog: catalog)
             }
             .navigationDestination(isPresented: $showAlternative) {
                 if let original = target.replacing ?? target.exercise {
@@ -163,9 +182,12 @@ private struct ReadyView: View {
                         Text(verbatim: exercise.primary.map(\.title).joined(separator: ", "))
                             .appType(.secondary).foregroundStyle(.secondary)
                         Text(verbatim: parameters.summaryText).appType(.cardTitle)
-                        Text(verbatim: String(format: NSLocalizedString("movement.counted %@", comment: ""),
-                                              NSLocalizedString(axis.titleKey, comment: "")))
-                            .appType(.caption).foregroundStyle(.secondary)
+                        // Movimento che si conta; a tempo non serve.
+                        if !parameters.timed {
+                            Text(verbatim: String(format: NSLocalizedString("movement.counted %@", comment: ""),
+                                                  NSLocalizedString(axis.titleKey, comment: "")))
+                                .appType(.caption).foregroundStyle(.secondary)
+                        }
                     } else {
                         // Conteggio libero: serie, ripetizioni e pausa si scelgono qui.
                         CounterRow(title: "counter.sets", value: $parameters.sets, range: WorkoutParameters.setsRange)
@@ -194,9 +216,20 @@ private struct ReadyView: View {
                     }
                     .appType(.caption).tint(Theme.accent)
                 }
-                PositionPicker(selected: $position)
-                CalibrationSummary(position: position)
-                Label("workout.pocketWarning", systemImage: "iphone.gen3.radiowaves.left.and.right")
+                // A tempo non si usano i sensori: niente posizione del telefono e calibrazione, solo il timer.
+                if parameters.timed {
+                    Label("timed.readyNote", systemImage: "timer")
+                        .appType(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    PositionPicker(selected: $position)
+                    CalibrationSummary(position: position)
+                    Label("workout.pocketWarning", systemImage: "iphone.gen3.radiowaves.left.and.right")
+                        .appType(.caption).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // Il conteggio funziona solo con l'app aperta: in background i sensori si fermano.
+                Label("workout.keepAppOpen", systemImage: "lock.open.display")
                     .appType(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -223,6 +256,8 @@ private struct SessionContent: View {
     @Environment(CatalogStore.self) private var catalog
     @State private var showStop = false
     @State private var saved = false
+    /// Sessione salvata nello storico: una correzione nel riepilogo la sostituisce.
+    @State private var savedRecord: WorkoutSessionRecord?
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(SubscriptionManager.self) private var subscriptions
@@ -235,7 +270,7 @@ private struct SessionContent: View {
             case .notStarted where controller.explaining:
                 explanationView
             case .notStarted, .working:
-                workingView
+                if controller.timed { timedView } else { workingView }
             case .resting(let afterSet, let remaining):
                 restView(afterSet: afterSet, remaining: remaining)
             case .finished:
@@ -260,6 +295,8 @@ private struct SessionContent: View {
         .onDisappear { controller.end() }
         .onReceive(timer) { _ in controller.tick() }
         .onChange(of: controller.phase) { _, new in if new == .finished { save() } }
+        // Correzione nel riepilogo (Pro): storico ed elenco si aggiornano di nuovo.
+        .onChange(of: controller.corrections) { _, _ in if controller.phase == .finished { save() } }
         .sheet(isPresented: $showStop) {
             StopSheet(target: controller.targetReps, initial: controller.currentReps) { done in
                 controller.stop(doneReps: done)
@@ -269,14 +306,67 @@ private struct SessionContent: View {
     }
 
     private var progressBar: some View {
-        HStack(spacing: 8) {
-            ForEach(1...controller.totalSets, id: \.self) { n in
-                Capsule()
-                    .fill(n <= controller.records.count ? AnyShapeStyle(Theme.accentGradient)
-                          : n == controller.currentSetNumber ? AnyShapeStyle(Theme.accent.opacity(0.55))
-                          : AnyShapeStyle(Color.primary.opacity(0.12)))
-                    .frame(height: 8)
+        VStack(alignment: .trailing, spacing: 6) {
+            HStack(spacing: 8) {
+                ForEach(1...controller.totalSets, id: \.self) { n in
+                    Capsule()
+                        .fill(n <= controller.records.count ? AnyShapeStyle(Theme.accentGradient)
+                              : n == controller.currentSetNumber ? AnyShapeStyle(Theme.accent.opacity(0.55))
+                              : AnyShapeStyle(Color.primary.opacity(0.12)))
+                        .frame(height: 8)
+                }
             }
+            // "Ferma musica" / "Riprendi musica" (19 novembre 2026): fermata, la musica non riparte piu' a inizio serie.
+            if controller.hasMusic {
+                let stopped = controller.musicStopped
+                Button { controller.toggleMusic() } label: {
+                    Label(stopped ? "session.music.resume" : "session.music.stop",
+                          systemImage: stopped ? "music.note" : "speaker.slash.fill")
+                        .appType(.secondary, weight: .semibold).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .tint(Theme.accent)
+            }
+        }
+    }
+
+    /// Serie a tempo (plank e simili, 19 novembre 2026): al posto del conteggio un timer che va all'indietro, senza
+    /// sensori. "Mi sono fermato" chiude la serie con i secondi tenuti fin li' (li misura il timer, non si scrivono);
+    /// "Serie completata" la chiude come fatta tutta. Gli ultimi 3 secondi si contano a voce.
+    private var timedView: some View {
+        VStack(spacing: 26) {
+            progressBar
+            VStack(spacing: 4) {
+                if let exercise = controller.exercise {
+                    Text(verbatim: exercise.name).appType(.sectionTitle, weight: .bold, uppercase: true)
+                }
+                Text("session.set \(controller.currentSetNumber) \(controller.totalSets)")
+                    .appType(.cardTitle).foregroundStyle(.secondary)
+                let setWeight = controller.currentTarget.weightKg
+                if setWeight > 0 {
+                    Text(verbatim: setWeight.kgText).appType(.metric, uppercase: true).foregroundStyle(Theme.accentSoft)
+                }
+            }
+            let target = controller.targetReps
+            ZStack {
+                CountdownRing(remaining: controller.holdRemaining, total: target)
+                Text(verbatim: "/ \(target) " + String(localized: "unit.seconds"))
+                    .appType(.metric).foregroundStyle(.secondary)
+                    .offset(y: 70)
+            }
+            Text("timed.hold").appType(.secondary).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            Button { controller.stop(doneReps: controller.currentReps) } label: {
+                Label("session.stopped", systemImage: "hand.raised.fill")
+                    .appType(.cardTitle).frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.glass).appType(.button).tint(.red)
+            Button { controller.stop(doneReps: target) } label: {
+                Label("session.setDone", systemImage: "checkmark.circle.fill")
+                    .appType(.cardTitle).frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .buttonStyle(.glass).appType(.button)
+            Button("session.end") { controller.endEarly() }
+                .appType(.secondary).foregroundStyle(.secondary)
         }
     }
 
@@ -353,8 +443,12 @@ private struct SessionContent: View {
             Text("session.next \(afterSet + 1)").appType(.sectionTitle, weight: .bold)
             // Prossima serie: ripetizioni e peso (con le serie diverse cambiano da una serie all'altra).
             let next = controller.target(afterSet + 1)
-            Text(verbatim: String(localized: "session.nextTarget \(next.reps)") + (next.weightKg > 0 ? " · " + next.weightKg.kgText : ""))
+            let nextText = controller.timed ? String(localized: "timed.nextTarget \(TimedRules.format(next.reps))")
+                : String(localized: "session.nextTarget \(next.reps)")
+            Text(verbatim: nextText + (next.weightKg > 0 ? " · " + next.weightKg.kgText : ""))
                 .appType(.cardTitle).foregroundStyle(Theme.accentSoft)
+            // Pro: ripetizioni e peso davvero fatti nella serie appena finita (il peso passa alle serie che restano).
+            SetCorrectionButton(controller: controller, tier: subscriptions.tier)
             Spacer(minLength: 0)
             Button { controller.skipRest() } label: {
                 Label("session.skipRest", systemImage: "forward.fill")
@@ -437,7 +531,11 @@ private struct SessionContent: View {
         if let list, let next, let nextExercise {
             SessionSummaryView(controller: controller, tier: subscriptions.tier, saved: saved, doneKey: "workout.backToList",
                                listID: list.id, nextName: nextExercise.name,
-                               onNext: { onNext(SessionTarget(exercise: nextExercise, parameters: next.parameters, listID: list.id, itemID: next.id)) }) {
+                               onNext: {
+                                   // Si continua con l'esercizio successivo: la musica non si mette in pausa.
+                                   controller.continuesWithNext = true
+                                   onNext(SessionTarget(exercise: nextExercise, parameters: next.parameters, listID: list.id, itemID: next.id))
+                               }) {
                 dismiss()
             }
         } else {
@@ -450,21 +548,114 @@ private struct SessionContent: View {
     /// L'esercizio dell'elenco svolto (almeno una serie) diventa verde, anche senza consenso (solo in memoria).
     private func save() {
         if let listID = target.listID, let itemID = target.itemID, !controller.records.isEmpty {
+            let store = WorkoutListStore.shared
+            // Peso corretto durante l'allenamento (Pro, 30 novembre 2026): diventa il nuovo peso della riga dell'elenco
+            // (le ripetizioni obiettivo restano). Non con l'esercizio alternativo "solo per questa sessione".
+            if controller.weightsChanged, let item = store.list(listID)?.items.first(where: { $0.id == itemID }),
+               item.exerciseID == controller.exercise?.id {
+                store.updateItem(item.with(controller.updatedParameters()), in: listID)
+            }
             // Con le calorie stimate delle serie fatte (sostituiscono quelle della volta prima)
             let kcal = CalorieEstimator.exerciseKcal(sets: controller.records, restSeconds: controller.restSeconds,
                                                      isCompound: controller.exercise?.isCompound ?? false,
-                                                     bodyWeightKg: ProfileData.bodyWeightKg())
-            WorkoutListStore.shared.setDone(itemID, in: listID, kcal: kcal)
+                                                     bodyWeightKg: ProfileData.bodyWeightKg(), timed: controller.timed)
+            store.setDone(itemID, in: listID, kcal: kcal)
+        }
+        // Correzione dopo il salvataggio: la sessione nello storico si sostituisce con quella corretta.
+        if let old = savedRecord {
+            context.delete(old)
+            let record = controller.makeRecord()
+            context.insert(record)
+            savedRecord = record
+            try? context.save()
+            return
         }
         guard !saved, consentAt > 0, !controller.records.isEmpty else { return }
         saved = true
-        context.insert(controller.makeRecord())
+        let record = controller.makeRecord()
+        context.insert(record)
+        savedRecord = record
         try? context.save()
+        // Allenato oggi: la notifica di oggi del promemoria non serve piu'.
+        Task { await ReminderService.shared.schedule() }
         // Apple Salute: solo se l'utente l'ha collegata (Info) e con il consenso ai dati sanitari.
         let start = controller.startedAt, name = controller.exercise?.name
         // Apple Salute: collegamento nascosto e spento per ora (AppFeatures.healthSyncEnabled)
         if AppFeatures.healthSyncEnabled {
             Task { await HealthKitService.shared.saveWorkoutIfEnabled(start: start, end: Date(), title: name) }
+        }
+    }
+}
+
+/// "Correggi serie N" in pausa e "Correggi l'ultima serie" nel riepilogo (piano Pro, 30 novembre 2026): apre il foglio
+/// con le ripetizioni davvero fatte (anche piu' o meno dell'obiettivo; non negli esercizi a tempo, dove i secondi li
+/// misura il timer) e il peso usato. Il peso passa alle serie che restano e a fine esercizio diventa il peso dell'elenco.
+struct SetCorrectionButton: View {
+    let controller: SessionController
+    let tier: SubscriptionTier
+    var last = false
+    @State private var open = false
+
+    var body: some View {
+        if let record = controller.lastRecord, FeatureGate.isAvailable(.sessionCorrection, for: tier) {
+            Button { open = true } label: {
+                Label(last ? LocalizedStringKey("correction.last") : LocalizedStringKey("correction.button \(record.number)"),
+                      systemImage: "pencil")
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glass).appType(.button).tint(Theme.accent)
+            .sheet(isPresented: $open) {
+                SetCorrectionSheet(controller: controller, record: record, showNote: !last)
+                    .presentationDetents([.medium, .large])
+            }
+        }
+    }
+}
+
+private struct SetCorrectionSheet: View {
+    let controller: SessionController
+    let record: SetRecord
+    let showNote: Bool
+    @State private var reps: Int
+    @State private var kg: Double
+    @Environment(\.dismiss) private var dismiss
+
+    init(controller: SessionController, record: SetRecord, showNote: Bool) {
+        self.controller = controller
+        self.record = record
+        self.showNote = showNote
+        _reps = State(initialValue: record.doneReps)
+        _kg = State(initialValue: controller.target(record.number).weightKg)
+    }
+
+    var body: some View {
+        ZStack {
+            AppBackground()
+            ScrollView {
+                VStack(spacing: 18) {
+                    Text("correction.title \(record.number)").appType(.sectionTitle, weight: .bold)
+                    VStack(spacing: 12) {
+                        if !controller.timed {
+                            CounterRow(title: "correction.reps", value: $reps, range: 0...SetCorrection.maxReps)
+                        }
+                        WeightRow(title: "correction.weight", value: $kg)
+                        if showNote {
+                            Text("correction.note").appType(.caption).foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .glassCard()
+                    Button {
+                        controller.correctSet(record.number, doneReps: controller.timed ? nil : reps, weightKg: kg)
+                        dismiss()
+                    } label: {
+                        Text("plans.review.save").appType(.cardTitle).frame(maxWidth: .infinity).padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                    Button("info.cancel") { dismiss() }.buttonStyle(.glass).appType(.button)
+                }
+                .padding(24)
+            }
         }
     }
 }

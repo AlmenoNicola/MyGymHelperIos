@@ -11,11 +11,21 @@ protocol MusicPlayer: AnyObject {
     func prepare()
     func onSetStart()
     func onExplanation()
+    /// Pausa della musica (pulsante "Ferma musica", fine dell'allenamento): di base come durante la spiegazione.
+    func pause()
     func release()
+}
+
+extension MusicPlayer {
+    func pause() { onExplanation() }
 }
 
 @MainActor
 enum Music {
+    /// Musica fermata dall'utente con "Ferma musica" (19 novembre 2026): finche' non tocca "Riprendi musica" l'app
+    /// non la fa piu' ripartire a inizio serie, anche negli esercizi successivi. Vale finche' l'app resta aperta.
+    static var stoppedByUser = false
+
     static func create(settings: AppSettings) -> MusicPlayer? {
         guard settings.musicEnabled else { return nil }
         switch settings.musicMode {

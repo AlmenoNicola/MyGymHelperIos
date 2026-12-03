@@ -5,27 +5,37 @@ import MyGymHelperCore
 /// Catalogo: mappa del corpo (fronte/retro) e blocchi per scegliere i muscoli ed elenco esercizi
 /// (i "Consigliati per te" sono in Allenamento > Aggiungi esercizio; le schede in Allenamento e in Elenchi).
 /// Piano Free: un esercizio per tipologia.
+/// Scelte della schermata Esercizi (3 dicembre 2026): muscoli, lato della figura, ricerca, filtri ed esercizi mostrati
+/// restano aprendo un esercizio, guardando il tutorial e tornando indietro, finche' l'app e' aperta. Chiudendo l'app si
+/// riparte da zero. Come ExercisesUiState su Android.
+@Observable
+@MainActor
+final class ExercisesUIState {
+    static let shared = ExercisesUIState()
+    var side: BodySide = .front
+    var selected: Set<MuscleGroup> = []
+    var query = ""
+    var kind: ExerciseKind?
+    /// Filtro "Corpo libero": solo esercizi senza attrezzi.
+    var bodyweight = false
+    /// Pillole "Attrezzo" scelte (piano Pro, 30 novembre 2026).
+    var equipment: Set<String> = []
+    /// Quasi 900 esercizi: se ne mostrano 40 alla volta (si riparte da 40 cambiando i filtri).
+    var shown = CatalogFilter.pageSize
+}
+
 struct ExercisesView: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(SubscriptionManager.self) private var subscriptions
     @Environment(AccountService.self) private var account
-    @State private var side: BodySide = .front
-    @State private var selected: Set<MuscleGroup> = []
-    @State private var query = ""
-    @State private var kind: ExerciseKind?
-    /// Filtro "Corpo libero": solo esercizi senza attrezzi.
-    @State private var bodyweight = false
-    /// Quasi 900 esercizi: se ne mostrano 40 alla volta (si riparte da 40 cambiando i filtri).
-    @State private var shown = CatalogFilter.pageSize
+    @Bindable private var ui = ExercisesUIState.shared
 
     private var tier: SubscriptionTier { subscriptions.tier }
     private var pool: [CatalogExercise] { catalog.visible(for: tier) }
 
     private var filtered: [CatalogExercise] {
-        CatalogFilter.byKind(CatalogFilter.bodyweightOnly(equipmentFiltered(pool, tier: tier), on: bodyweight), kind: kind).filter { ex in
-            (selected.isEmpty || !Set(ex.primary).isDisjoint(with: selected))
-                && (query.isEmpty || ex.name.localizedCaseInsensitiveContains(query))
-        }
+        pillFiltered(pool, tier: tier, bodyweight: ui.bodyweight, kind: ui.kind, equipment: ui.equipment, query: ui.query)
+            .filter { ex in ui.selected.isEmpty || !Set(ex.primary).isDisjoint(with: ui.selected) }
     }
 
     var body: some View {
@@ -48,25 +58,28 @@ struct ExercisesView: View {
                 .tutorialTarget(TutorialTarget.exercisesLinks)
 
                 VStack(spacing: 14) {
-                    Picker("", selection: $side) {
+                    Picker("", selection: $ui.side) {
                         ForEach(BodySide.allCases) { Text($0.titleKey).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    BodyMapView(side: side, selected: $selected).frame(height: 300)
-                    // "Cerca esercizio" subito sotto la figura (9 novembre 2026; prima era il primo filtro).
-                    ExerciseSearchField(query: $query)
+                    BodyMapView(side: ui.side, selected: $ui.selected).frame(height: 300)
+                    // "Cerca esercizio o muscolo" subito sotto la figura (9 novembre 2026; prima era il primo filtro).
+                    ExerciseSearchField(query: $ui.query)
                     // Muscoli scelti (anche quelli dell'altro lato) con la X per toglierne uno
-                    SelectedMuscleChips(selected: $selected)
+                    SelectedMuscleChips(selected: $ui.selected)
+                    // Zone del corpo (30 novembre 2026): un tocco sceglie tutti i muscoli della zona sulla figura.
+                    RegionChips(selected: $ui.selected)
                     // Attrezzi a disposizione sotto la figura, dentro i filtri (9 novembre 2026).
                     if AppFlags.homeEquipment {
                         HomeEquipmentSection(tier: tier)
                             .tutorialTarget(TutorialTarget.exercisesEquipment)
                     }
-                    KindChips(kind: $kind)
-                    BodyweightChip(on: $bodyweight)
+                    KindChips(kind: $ui.kind)
+                    BodyweightChip(on: $ui.bodyweight)
+                    EquipmentChips(tier: tier, selected: $ui.equipment)
                     EquipmentFilterChip(tier: tier)
-                    if !selected.isEmpty {
-                        Button("ex.clear") { selected.removeAll() }.appType(.caption)
+                    if !ui.selected.isEmpty {
+                        Button("ex.clear") { ui.selected.removeAll() }.appType(.caption)
                     }
                 }
                 .glassCard()
@@ -82,20 +95,22 @@ struct ExercisesView: View {
                     Text("ex.none").foregroundStyle(.secondary).glassCard(padding: 16)
                 }
                 let items = filtered
-                ForEach(items.prefix(shown)) { ex in
+                ForEach(items.prefix(ui.shown)) { ex in
                     NavigationLink { ExerciseDetailView(exercise: ex) } label: { ExerciseRow(exercise: ex) }
                         .buttonStyle(.plain)
                 }
-                ShowMoreButton(remaining: items.count - shown) { shown += CatalogFilter.pageSize }
+                ShowMoreButton(remaining: items.count - ui.shown) { ui.shown += CatalogFilter.pageSize }
             }
             .padding(20)
         }
-        .onChange(of: selected) { _, _ in shown = CatalogFilter.pageSize }
-        .onChange(of: query) { _, _ in shown = CatalogFilter.pageSize }
-        .onChange(of: kind) { _, _ in shown = CatalogFilter.pageSize }
-        .onChange(of: bodyweight) { _, _ in shown = CatalogFilter.pageSize }
-        .onChange(of: AppSettings.shared.equipmentFilter) { _, _ in shown = CatalogFilter.pageSize }
-        .onChange(of: AppSettings.shared.ownedEquipment) { _, _ in shown = CatalogFilter.pageSize }
+        // Si riparte da una pagina solo cambiando i filtri (non tornando da un esercizio).
+        .onChange(of: ui.selected) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: ui.query) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: ui.kind) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: ui.bodyweight) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: ui.equipment) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: AppSettings.shared.equipmentFilter) { _, _ in ui.shown = CatalogFilter.pageSize }
+        .onChange(of: AppSettings.shared.ownedEquipment) { _, _ in ui.shown = CatalogFilter.pageSize }
         .tutorialScrollFollow()
         .appScreen()
         .toolbar(.hidden, for: .navigationBar)
@@ -208,7 +223,7 @@ struct AddToListSheet: View {
                     } else {
                         ForEach(store.lists) { list in
                             Button {
-                                store.addToList(list.id, exerciseID: exercise.id)
+                                store.addToList(list.id, exercise: exercise)
                                 dismiss()
                             } label: {
                                 HStack {
@@ -225,7 +240,8 @@ struct AddToListSheet: View {
                             Button("lists.create") {
                                 let name = newName.trimmingCharacters(in: .whitespaces)
                                 guard !name.isEmpty else { return }
-                                store.createList(name: name, items: [WorkoutItem(exerciseID: exercise.id)])
+                                // Esercizio nuovo: a tempo (3 × 30 s) per plank e simili, altrimenti a ripetizioni.
+                                store.createList(name: name, items: [WorkoutItem.newFor(exercise)])
                                 dismiss()
                             }
                             .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
@@ -474,6 +490,84 @@ struct KindChips: View {
         }
         .buttonStyle(.plain)
     }
+}
+
+/// Zone del corpo (30 novembre 2026): un tocco sceglie (o toglie) tutti i muscoli della zona sulla figura.
+struct RegionChips: View {
+    @Binding var selected: Set<MuscleGroup>
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(BodyRegion.allCases, id: \.self) { region in
+                    let all = Set(region.muscles)
+                    let on = all.isSubset(of: selected)
+                    FilterPill(text: region.title, on: on) {
+                        if on { selected.subtract(all) } else { selected.formUnion(all) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Pillole "Attrezzo" (piano Pro, 30 novembre 2026): scelta multipla tra gli attrezzi del catalogo (il corpo libero ha
+/// la sua pillola). Nessuna scelta = tutti. Con il piano Free non compaiono.
+struct EquipmentChips: View {
+    let tier: SubscriptionTier
+    @Binding var selected: Set<String>
+
+    var body: some View {
+        if FeatureGate.isAvailable(.equipmentPills, for: tier) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("ex.equipment").appType(.caption).foregroundStyle(.secondary)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(CatalogFilter.equipmentChoices, id: \.self) { raw in
+                            let on = selected.contains(raw)
+                            FilterPill(text: equipmentTitle(raw), on: on) {
+                                if on { selected.remove(raw) } else { selected.insert(raw) }
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Pillola di un filtro con testo gia' tradotto (stesso aspetto di KindChips).
+struct FilterPill: View {
+    let text: String
+    let on: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(verbatim: text)
+                .appType(.secondary, weight: .semibold).lineLimit(1)
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .foregroundStyle(on ? Color.white : Color.primary)
+                .background(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Color.primary.opacity(0.10)), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Filtri comuni delle ricerche con le pillole (Esercizi, Aggiungi esercizio, esercizio alternativo, scelta dal
+/// catalogo): attrezzi a disposizione, corpo libero, tipo, attrezzo (solo Pro) e "Cerca esercizio o muscolo" (nome
+/// dell'esercizio, dei muscoli principali o della zona, nella lingua del telefono). I muscoli della figura vanno a parte.
+@MainActor
+func pillFiltered(_ pool: [CatalogExercise], tier: SubscriptionTier, bodyweight: Bool, kind: ExerciseKind?,
+                  equipment: Set<String>, query: String) -> [CatalogExercise] {
+    let pills = FeatureGate.isAvailable(.equipmentPills, for: tier) ? equipment : []
+    let base = CatalogFilter.byEquipment(CatalogFilter.byKind(CatalogFilter.bodyweightOnly(equipmentFiltered(pool, tier: tier),
+                                                                                           on: bodyweight), kind: kind),
+                                         selected: pills)
+    if query.trimmingCharacters(in: .whitespaces).isEmpty { return base }
+    return base.filter { CatalogFilter.matchesSearch($0, query: query, muscleName: { $0.title }, regionName: { $0.title }) }
 }
 
 /// Filtro "Corpo libero" (per tutti i piani): acceso, esclude tutti gli esercizi che usano un attrezzo.

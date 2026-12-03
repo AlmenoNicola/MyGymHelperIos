@@ -101,6 +101,11 @@ struct TutorialOverlay: View {
                 }
                 let hole = rect?.insetBy(dx: -8, dy: -8)
                 let layout = BubbleLayout(hole: hole, screen: screen, safe: safe, bubbleHeight: bubbleHeight)
+                // Altezza massima del fumetto (18 novembre 2026): con un elemento da illuminare al massimo il 62% dello
+                // spazio utile, cosi' l'elemento resta in parte visibile; senza elemento tutto lo spazio utile.
+                // Il testo scorre dentro il fumetto, pulsanti e riga in alto restano sempre visibili.
+                let usable = screen.height - safe.top - safe.bottom - 16
+                let maxBubble = max(0, hole != nil ? usable * 0.62 : usable)
 
                 ZStack(alignment: .topLeading) {
                     // Oscuramento con il "buco" sull'elemento.
@@ -132,6 +137,7 @@ struct TutorialOverlay: View {
                     }
 
                     TutorialBubble(index: index, step: step, showArt: rect == nil)
+                        .frame(maxHeight: maxBubble)
                         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bubbleHeight = $0 }
                         .padding(.horizontal, 16)
                         .frame(width: screen.width)
@@ -217,13 +223,12 @@ private struct TutorialBubble: View {
                         .appType(.secondary, weight: .semibold).foregroundStyle(Theme.accentSoft)
                 }
             }
-            VStack(alignment: .leading, spacing: 8) {
-                if showArt, let art = step.art {
-                    TutorialArtwork(art: art).frame(maxWidth: .infinity)
-                }
-                Text(LocalizedStringKey(step.titleKey)).appType(.sectionTitle, weight: .bold, uppercase: true).lineLimit(1)
-                Text(LocalizedStringKey(step.bodyKey)).appType(.secondary).foregroundStyle(Color.primary.opacity(0.88))
-                    .fixedSize(horizontal: false, vertical: true)
+            // Disegno, titolo e testo: se non ci stanno scorrono dentro il fumetto (con la sfumatura in basso).
+            ViewThatFits(in: .vertical) {
+                content(fixed: false)
+                ScrollView { content(fixed: true) }
+                    .scrollIndicators(.visible)
+                    .scrollEdgeEffectStyle(.soft, for: .bottom)
             }
             .id(step.id)
             .transition(.opacity)
@@ -243,11 +248,28 @@ private struct TutorialBubble: View {
                 .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
                 .layoutPriority(1)
             }
+            // I pulsanti non vengono mai schiacciati dal testo.
+            .layoutPriority(1)
         }
         .padding(18)
         .background(Theme.bubble, in: .rect(cornerRadius: 26))
         .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.primary.opacity(0.14), lineWidth: 1))
         // Il fumetto segue il tema: scuro nei temi originale e scuro (preferredColorScheme), chiaro o scuro nel neutro.
+    }
+
+    /// Contenuto centrale del passo. `fixed` = testo alla sua altezza intera (solo nella versione che scorre: in quella
+    /// senza scorrimento impedirebbe a ViewThatFits di capire che non ci sta).
+    @ViewBuilder
+    private func content(fixed: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if showArt, let art = step.art {
+                TutorialArtwork(art: art).frame(maxWidth: .infinity)
+            }
+            Text(LocalizedStringKey(step.titleKey)).appType(.sectionTitle, weight: .bold, uppercase: true).lineLimit(1)
+            Text(LocalizedStringKey(step.bodyKey)).appType(.secondary).foregroundStyle(Color.primary.opacity(0.88))
+                .fixedSize(horizontal: false, vertical: fixed)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

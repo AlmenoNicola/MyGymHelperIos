@@ -26,6 +26,10 @@ final class AccountService {
     /// Vero dopo il primo evento di sessione: prima non si sa ancora se l'utente ha fatto l'accesso.
     /// Osservabile: la schermata di accesso aspetta questo valore prima di decidere (9 novembre 2026).
     private(set) var sessionKnown = false
+    /// Uscita chiesta dall'utente (Esci o Elimina account). Solo in questo caso, dopo l'accesso, l'app torna alla
+    /// schermata di accesso: un'assenza momentanea della sessione (rinnovo del token al rientro nell'app) non la
+    /// copre piu', cosi' non si perde quello che si stava facendo (19 novembre 2026, come su Android).
+    private(set) var signedOutByUser = false
 
     var isConfigured: Bool { client != nil }
     var isSignedIn: Bool { userID != nil }
@@ -78,6 +82,7 @@ final class AccountService {
             // e, se il rinnovo fallisce, Supabase manda l'evento di uscita (session nil).
             sessionKnown = true
             userID = change.session?.user.id
+            if userID != nil { signedOutByUser = false }
             email = change.session?.user.email
             usesApple = change.session?.user.identities?.contains { $0.provider == "apple" } ?? false
         }
@@ -170,6 +175,7 @@ final class AccountService {
     }
 
     func signOut() async {
+        signedOutByUser = true
         _ = await run { client in try await client.auth.signOut() }
     }
 

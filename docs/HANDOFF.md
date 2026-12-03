@@ -2041,3 +2041,24 @@ Android (non compilato né provato qui: il computer di lavoro non scarica Gradle
 - Testi `disclaimer.check` e `disclaimer.body` cambiati (accettazione espressa).
 - Da chiedere al legale: categorie del BMI e "fabbisogno indicativo" in "Crea la tua scheda"; eventuale doppia
   approvazione delle clausole di limitazione (artt. 1341-1342 c.c.).
+
+## 3 dicembre 2026 – iOS allineato ad Android (branch `claude/mygymhelper-ios-sync-295e1f`, NON compilato)
+Portate su iOS tutte le modifiche Android dal 9 novembre: tutorial con testi brevi e fumetto scorrevole (v33), card
+"Crea una scheda" (v34), segnalazioni dei tester del 19 novembre (v35), disclaimer del legale con nuova accettazione,
+"Correggi serie", pillole "Attrezzo" e "Cerca esercizio o muscolo" (v36), promemoria (v37), correzione del 3 dicembre
+(scelte della schermata Esercizi che restano). Lavoro fatto su Windows: **niente è stato compilato né provato**;
+va aperto in Xcode, compilato, provati i test del Core (`swift test` in `Core/`) e l'app sul telefono.
+- Core Swift uguale al Kotlin, con gli stessi test: `Timed.swift`, `Drafts.swift`, `Reminders.swift`, `SetCorrection`
+  e `restore`/`correct` in `SessionEngine.swift`, `CustomPlanEditing`, filtri `byEquipment`/`matchesSearch`,
+  `Disclaimer.needsAcceptance`. Differenze volute: `PlanDay.titleKey` (su Android la chiave sta nell'id "k:..."),
+  `WorkoutParameters.repsLimits` (su Android `repsRange` è il nome dell'istanza), `ReminderRules.upcoming` (solo iOS),
+  bozze Codable con date in millisecondi.
+- App: `SessionController` (timer a tempo, ripresa, bozza a ogni serie, correzione, "Ferma musica"), `DraftStore`
+  (file `MyGymHelperData/mygymhelper-drafts.json`, escluso dai backup, solo con consenso), card "Allenamento
+  interrotto" e "Scheda non salvata", `CreatePlanCard(prominent:)`, editor della scheda con scelta dal catalogo
+  (`AddExerciseView(picking:onSelect:)`), "Ripetizioni/Tempo", "Modifica esercizi" delle schede Su misura,
+  `ExercisesUIState`, `RegionChips`/`EquipmentChips`/`pillFiltered`, `ReminderService` (notifiche locali dei prossimi
+  8 giorni, riprogrammate a ogni apertura e a fine allenamento; quella di oggi salta se ci si è già allenati),
+  `RemindersView` in Impostazioni, passo "Vuoi un promemoria?" prima del tutorial, `AccountService.signedOutByUser`.
+- Da controllare in Xcode: avvisi di concorrenza (Swift 6) su `ReminderService` come delegato delle notifiche;
+  aspetto del timer a tempo (anello della pausa riusato); migrazione SwiftData del campo `timed`.
