@@ -59,7 +59,7 @@ Se in App Store Connect i prodotti Mid esistono già, toglili dalla vendita (Rim
 ## Note per la revisione (App Review Information)
 The app counts repetitions with the iPhone motion sensors: strap the phone to your arm or leg (or hold it firmly)
 and do a few curls after tapping "Start"; the first 3 seconds calibrate the movement. Subscriptions can be tested
-with the sandbox account [indicare]. An account is optional (Info > Account) and is not required to purchase.
+with the sandbox account [indicare]. Signing in with Apple or Google is required to open the app: sign in with the demo account [indicare].
 Health data stays on device; Apple Health is optional (Info > Connect Apple Health).
 
 ## Etichette privacy (App Privacy) – proposta da verificare

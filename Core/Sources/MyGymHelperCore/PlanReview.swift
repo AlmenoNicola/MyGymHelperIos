@@ -143,6 +143,8 @@ public enum PlanReviewer {
     /// Proposta per una voce; nil se l'esercizio non e' stato fatto nelle ultime due settimane (niente da controllare).
     public static func propose(_ entry: PlanEntry, exerciseID: String, samples: [SessionSample], feedback: PlanFeedback,
                                now: Date, step: Double = WorkoutParameters.weightStep) -> ReviewChange? {
+        // Voci a tempo (plank e simili): la revisione non cambia i secondi di tenuta.
+        if entry.timed { return nil }
         let q = quality(samples, now: now)
         guard q.sessions > 0 else { return nil }
         let lastWeight = samples.last?.weightKg ?? 0

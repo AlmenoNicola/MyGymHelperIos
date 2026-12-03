@@ -36,9 +36,9 @@ CAPTIONS = {
         ("Il tuo allenamento", "di oggi, a colpo d'occhio"),
         ("Scegli i muscoli", "da allenare"),
         ("Impara come si esegue", "ogni esercizio"),
-        ("Schede pronte da 3 o 4", "allenamenti a settimana"),
-        ("Consigli su pesi,", "serie e pause"),
-        ("Free, Mid o Full:", "scegli il tuo piano"),
+        ("Una scheda", "su misura per te"),
+        ("I tuoi progressi,", "muscolo per muscolo"),
+        ("Free o Pro:", "scegli tu"),
     ],
     "en": [
         ("Your phone counts", "every rep"),
@@ -46,10 +46,17 @@ CAPTIONS = {
         ("Today's workout", "at a glance"),
         ("Pick the muscles", "you want to train"),
         ("Learn how to perform", "every exercise"),
-        ("Ready-made plans, 3 or 4", "workouts a week"),
-        ("Suggestions on weights,", "sets and rest"),
-        ("Free, Mid or Full:", "choose your plan"),
+        ("A plan built", "just for you"),
+        ("Your progress,", "muscle by muscle"),
+        ("Free or Pro:", "your choice"),
     ],
+}
+
+# Colori dello sfondo e della seconda riga, uguali al tema usato nelle catture di quella lingua
+# ("originale" caldo per l'inglese, "neutro" blu per l'italiano). Cambiare qui se si rifanno le catture con un altro tema.
+STYLE = {
+    "en": {"base": (18, 15, 36), "glow1": (70, 30, 45), "glow2": (45, 22, 70), "accent": (255, 165, 49)},
+    "it": {"base": (13, 17, 21), "glow1": (22, 44, 62), "glow2": (18, 30, 44), "accent": (142, 207, 242)},
 }
 
 FONT_CANDIDATES = [
@@ -67,13 +74,13 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     sys.exit("Nessun font trovato: aggiungi un percorso a FONT_CANDIDATES")
 
 
-def background() -> Image.Image:
-    """Sfondo scuro con un alone caldo, come l'icona."""
-    bg = Image.new("RGB", (W, H), (18, 15, 36))
+def background(style: dict) -> Image.Image:
+    """Sfondo scuro con due aloni nei colori del tema delle catture."""
+    bg = Image.new("RGB", (W, H), style["base"])
     glow = Image.new("RGB", (W, H), (0, 0, 0))
     d = ImageDraw.Draw(glow)
-    d.ellipse((-300, -200, 900, 900), fill=(70, 30, 45))
-    d.ellipse((500, 1100, 1500, 2200), fill=(45, 22, 70))
+    d.ellipse((-300, -200, 900, 900), fill=style["glow1"])
+    d.ellipse((500, 1100, 1500, 2200), fill=style["glow2"])
     glow = glow.filter(ImageFilter.GaussianBlur(220))
     return Image.blend(bg, glow, 0.85)
 
@@ -86,14 +93,14 @@ def rounded(img: Image.Image, r: int) -> Image.Image:
     return out
 
 
-def compose(shot: Image.Image, lines: tuple[str, str]) -> Image.Image:
-    canvas = background().convert("RGBA")
+def compose(shot: Image.Image, lines: tuple[str, str], style: dict) -> Image.Image:
+    canvas = background(style).convert("RGBA")
     d = ImageDraw.Draw(canvas)
 
     # frase: prima riga bianca, seconda arancione
     f = font(64)
     y = 95
-    for text, color in ((lines[0], (255, 255, 255)), (lines[1], (255, 165, 49))):
+    for text, color in ((lines[0], (255, 255, 255)), (lines[1], style["accent"])):
         w = d.textlength(text, font=f)
         d.text(((W - w) / 2, y), text, font=f, fill=color)
         y += 82
@@ -125,7 +132,7 @@ def main():
                 continue
             dst = OUT / lang / f"{i:02d}.png"
             dst.parent.mkdir(parents=True, exist_ok=True)
-            compose(Image.open(src), lines).save(dst, optimize=True)
+            compose(Image.open(src), lines, STYLE[lang]).save(dst, optimize=True)
             made += 1
             print(f"{dst.relative_to(ROOT)}")
     print(f"Screenshot creati: {made}" if made else f"Nessuna cattura trovata in {RAW}")

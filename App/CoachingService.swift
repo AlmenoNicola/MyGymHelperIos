@@ -5,7 +5,8 @@ import MyGymHelperCore
 enum CoachingService {
     static func samples(for exerciseID: String, from sessions: [WorkoutSessionRecord]) -> [SessionSample] {
         sessions
-            .filter { $0.exerciseID == exerciseID && !$0.sets.isEmpty }
+            // Le sessioni a tempo non entrano nei consigli su peso e ripetizioni (i valori sono secondi, 19 novembre 2026).
+            .filter { $0.exerciseID == exerciseID && !$0.sets.isEmpty && !$0.timed }
             .sorted { $0.startedAt < $1.startedAt }
             .map { s in
                 // Serie diverse: il peso di riferimento e' il piu' alto della sessione.

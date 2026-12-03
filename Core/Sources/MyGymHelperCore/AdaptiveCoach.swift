@@ -9,10 +9,24 @@ public struct PlanTarget: Codable, Equatable, Sendable {
     public var restSeconds: Int?
     public var weightKg: Double?
     public var perSet: [SetTarget]
+    /// Voce a tempo: le ripetizioni sono secondi di tenuta (19 novembre 2026).
+    public var timed: Bool
     public init(sets: Int? = nil, repsMin: Int? = nil, repsMax: Int? = nil, restSeconds: Int? = nil, weightKg: Double? = nil,
-                perSet: [SetTarget] = []) {
+                perSet: [SetTarget] = [], timed: Bool = false) {
         self.sets = sets; self.repsMin = repsMin; self.repsMax = repsMax
-        self.restSeconds = restSeconds; self.weightKg = weightKg; self.perSet = perSet
+        self.restSeconds = restSeconds; self.weightKg = weightKg; self.perSet = perSet; self.timed = timed
+    }
+
+    /// Dati salvati prima degli esercizi a tempo: senza "timed" (= a ripetizioni).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        sets = try c.decodeIfPresent(Int.self, forKey: .sets)
+        repsMin = try c.decodeIfPresent(Int.self, forKey: .repsMin)
+        repsMax = try c.decodeIfPresent(Int.self, forKey: .repsMax)
+        restSeconds = try c.decodeIfPresent(Int.self, forKey: .restSeconds)
+        weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg)
+        perSet = try c.decodeIfPresent([SetTarget].self, forKey: .perSet) ?? []
+        timed = try c.decodeIfPresent(Bool.self, forKey: .timed) ?? false
     }
 }
 

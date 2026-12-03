@@ -9,10 +9,10 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(Set(steps.map(\.id)).count, steps.count)
         XCTAssertEqual(steps.first?.id, "welcome")
         XCTAssertEqual(steps.last?.id, "done")
-        XCTAssertEqual(TutorialGuide.allSteps.count, 27)
+        XCTAssertEqual(TutorialGuide.allSteps.count, 28)
         // Con la Nutrizione disattivata si saltano i suoi 2 passi.
         // Con gli attrezzi in casa nascosti (AppFlags.homeEquipment) si salta anche il loro passo.
-        XCTAssertEqual(steps.count, 27 - (AppFeatures.nutritionEnabled ? 0 : 2) - (AppFlags.homeEquipment ? 0 : 1))
+        XCTAssertEqual(steps.count, 28 - (AppFeatures.nutritionEnabled ? 0 : 2) - (AppFlags.homeEquipment ? 0 : 1))
         // Scheda Profilo: cinque passi di fila (scheda, muscoli, grafici, Storico, revisione), subito prima delle Impostazioni.
         let profile = steps.firstIndex { $0.id == "profileTab" }!
         XCTAssertEqual(steps[profile..<(profile + 6)].map(\.id),
@@ -65,6 +65,10 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(steps[cues].tab, .info)
         XCTAssertEqual(steps[cues].target, TutorialTarget.infoAudio)
         XCTAssertEqual(steps[cues - 1].id, "replay")
+        // Promemoria (30 novembre 2026): subito dopo "Voce e musica", stesso ordine della schermata.
+        XCTAssertEqual(steps[cues + 1].id, "reminders")
+        XCTAssertEqual(steps[cues + 1].target, TutorialTarget.infoReminders)
+        XCTAssertEqual(steps[cues + 1].tab, .info)
         // "Suggerisci una funzione" e' l'ultimo passo con un elemento, prima della fine.
         XCTAssertEqual(steps[steps.count - 2].target, TutorialTarget.infoSuggest)
         XCTAssertEqual(steps[steps.count - 2].tab, .info)

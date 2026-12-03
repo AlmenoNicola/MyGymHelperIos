@@ -45,18 +45,23 @@ public struct WorkoutParameters: Equatable, Sendable {
     public var restSeconds: Int
     public var weightKg: Double
     public var perSet: [SetTarget]
+    /// Esercizio a tempo (plank e simili, 19 novembre 2026): `reps` e le ripetizioni di `perSet` sono i secondi di
+    /// tenuta di ogni serie; in sessione c'e' un timer al posto del conteggio.
+    public var timed: Bool
 
-    public init(sets: Int, reps: Int, restSeconds: Int, weightKg: Double, perSet: [SetTarget] = []) {
+    public init(sets: Int, reps: Int, restSeconds: Int, weightKg: Double, perSet: [SetTarget] = [], timed: Bool = false) {
         self.sets = sets; self.reps = reps; self.restSeconds = restSeconds; self.weightKg = weightKg; self.perSet = perSet
+        self.timed = timed
     }
 
     /// Parametri da un elenco di serie: se sono tutte uguali diventano serie uguali (senza `perSet`).
-    public static func of(_ targets: [SetTarget], restSeconds: Int) -> WorkoutParameters {
-        let list = targets.isEmpty ? [SetTarget(reps: WorkoutItem.defaultParameters.reps, weightKg: 0)] : targets
+    public static func of(_ targets: [SetTarget], restSeconds: Int, timed: Bool = false) -> WorkoutParameters {
+        let list = targets.isEmpty
+            ? [SetTarget(reps: timed ? defaultHoldSeconds : WorkoutItem.defaultParameters.reps, weightKg: 0)] : targets
         let first = list[0]
         let varied = list.contains { $0.reps != first.reps || abs($0.weightKg - first.weightKg) > 1e-9 }
         return WorkoutParameters(sets: list.count, reps: first.reps, restSeconds: restSeconds, weightKg: first.weightKg,
-                                 perSet: varied ? list : [])
+                                 perSet: varied ? list : [], timed: timed)
     }
 
     /// Vero se le serie hanno ripetizioni o pesi diversi.
@@ -72,13 +77,31 @@ public struct WorkoutParameters: Equatable, Sendable {
 
     /// Tutte le serie uguali alla prima (piano Free o ritorno alle serie uguali).
     public func uniform() -> WorkoutParameters {
-        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg)
+        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg, timed: timed)
+    }
+
+    /// Limiti delle ripetizioni (o dei secondi, se a tempo) di una serie.
+    public var repsLimits: ClosedRange<Int> { timed ? Self.holdRange : Self.repsRange }
+
+    /// Passa da ripetizioni a tempo o viceversa: il valore di ogni serie diventa quello di partenza dell'altro modo
+    /// (`defaultHoldSeconds` secondi o le ripetizioni di `WorkoutItem.defaultParameters`); serie, pausa e peso restano.
+    public func withTimed(_ on: Bool) -> WorkoutParameters {
+        if on == timed { return self }
+        let value = on ? Self.defaultHoldSeconds : WorkoutItem.defaultParameters.reps
+        return WorkoutParameters(sets: sets, reps: value, restSeconds: restSeconds, weightKg: weightKg, timed: on).clamped()
     }
 
     /// Limiti usati dalla schermata di impostazione (uguali su Android).
     public static let setsRange = 1...10
     public static let repsRange = 1...50
     public static let restRange = 15...600
+    /// Secondi di tenuta di una serie a tempo (pulsanti +/- a passi di `holdStep`).
+    public static let holdRange = 5...600
+    public static let holdStep = 5
+    /// Secondi di partenza di un esercizio a tempo.
+    public static let defaultHoldSeconds = 30
+    /// Parametri di partenza di un esercizio a tempo: 3 serie da 30 secondi, pausa di 60 secondi.
+    public static let defaultTimed = WorkoutParameters(sets: 3, reps: defaultHoldSeconds, restSeconds: 60, weightKg: 0, timed: true)
     public static let weightRange = 0.0...WeightSteps.max
     /// Passo dei consigli automatici sul peso (motore a regole e adattivo).
     public static let weightStep = 1.25
@@ -95,11 +118,11 @@ public struct WorkoutParameters: Equatable, Sendable {
             return (w / Self.weightRounding).rounded() * Self.weightRounding
         }
         if isVaried {
-            return .of(perSet.prefix(Self.setsRange.upperBound).map { SetTarget(reps: c($0.reps, Self.repsRange), weightKg: kg($0.weightKg)) },
-                       restSeconds: c(restSeconds, Self.restRange))
+            return .of(perSet.prefix(Self.setsRange.upperBound).map { SetTarget(reps: c($0.reps, repsLimits), weightKg: kg($0.weightKg)) },
+                       restSeconds: c(restSeconds, Self.restRange), timed: timed)
         }
-        return WorkoutParameters(sets: c(sets, Self.setsRange), reps: c(reps, Self.repsRange),
-                                 restSeconds: c(restSeconds, Self.restRange), weightKg: kg(weightKg))
+        return WorkoutParameters(sets: c(sets, Self.setsRange), reps: c(reps, repsLimits),
+                                 restSeconds: c(restSeconds, Self.restRange), weightKg: kg(weightKg), timed: timed)
     }
 }
 
@@ -219,7 +242,7 @@ extension CoachingResult {
             case .keepAsIs: break
             }
         }
-        return WorkoutParameters.of(t, restSeconds: restSeconds).clamped()
+        return WorkoutParameters.of(t, restSeconds: restSeconds, timed: current.timed).clamped()
     }
 }
 

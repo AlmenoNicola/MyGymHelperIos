@@ -20,11 +20,15 @@ public struct PlanEntry: Codable, Equatable, Identifiable, Sendable {
     /// Serie diverse: una voce per serie (dalle righe della scheda con lo stesso esercizio, vedi PlanAI.mergeRepeated).
     /// Vuoto = serie tutte uguali, descritte da sets/repsMin/repsMax/weightKg. Se pieno, `sets` e' il numero di serie.
     public var perSet: [PlanSet]
+    /// Esercizio a tempo (19 novembre 2026): repsMin, repsMax e le ripetizioni di `perSet` sono secondi di tenuta.
+    public var timed: Bool
 
     public init(id: UUID = UUID(), name: String, sets: Int? = nil, repsMin: Int? = nil, repsMax: Int? = nil,
-                restSeconds: Int? = nil, weightKg: Double? = nil, exerciseID: String? = nil, perSet: [PlanSet] = []) {
+                restSeconds: Int? = nil, weightKg: Double? = nil, exerciseID: String? = nil, perSet: [PlanSet] = [],
+                timed: Bool = false) {
         self.id = id; self.name = name; self.sets = sets; self.repsMin = repsMin; self.repsMax = repsMax
         self.restSeconds = restSeconds; self.weightKg = weightKg; self.exerciseID = exerciseID; self.perSet = perSet
+        self.timed = timed
     }
 
     /// Lettura dei dati salvati: le schede salvate prima delle serie diverse non hanno "perSet".
@@ -39,12 +43,15 @@ public struct PlanEntry: Codable, Equatable, Identifiable, Sendable {
         weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg)
         exerciseID = try c.decodeIfPresent(String.self, forKey: .exerciseID)
         perSet = try c.decodeIfPresent([PlanSet].self, forKey: .perSet) ?? []
+        // Schede salvate prima degli esercizi a tempo: a ripetizioni
+        timed = try c.decodeIfPresent(Bool.self, forKey: .timed) ?? false
     }
 
     public var target: PlanTarget {
         PlanTarget(sets: sets, repsMin: repsMin, repsMax: repsMax, restSeconds: restSeconds, weightKg: weightKg,
                    perSet: perSet.map { SetTarget(reps: $0.reps ?? repsMin ?? repsMax ?? WorkoutItem.defaultParameters.reps,
-                                                  weightKg: $0.weightKg ?? 0) })
+                                                  weightKg: $0.weightKg ?? 0) },
+                   timed: timed)
     }
 
     /// Voce con le serie indicate (modifica a mano nella revisione): serie, ripetizioni e peso della voce seguono
@@ -58,14 +65,46 @@ public struct PlanEntry: Codable, Equatable, Identifiable, Sendable {
         e.weightKg = list.lazy.compactMap(\.weightKg).first
         return e
     }
+
+    /// Passa da ripetizioni a tempo o viceversa (19 novembre 2026): ripetizioni (o secondi) ripartono dal valore tipico
+    /// dell'altro modo (30 secondi o 10 ripetizioni) anche nelle serie diverse; serie, pausa e peso restano.
+    public func withTimed(_ on: Bool) -> PlanEntry {
+        if on == timed { return self }
+        let value = on ? WorkoutParameters.defaultHoldSeconds : WorkoutItem.defaultParameters.reps
+        var e = self
+        e.timed = on
+        e.repsMin = value
+        e.repsMax = value
+        e.perSet = perSet.map { PlanSet(reps: value, weightKg: $0.weightKg) }
+        return e
+    }
+
+    /// Voce nuova per un esercizio scelto dal catalogo, con i parametri di partenza (a tempo per plank e simili).
+    public static func forExercise(_ exercise: CatalogExercise) -> PlanEntry {
+        let d = WorkoutItem.defaultFor(exercise)
+        return PlanEntry(name: exercise.name, sets: d.sets, repsMin: d.reps, repsMax: d.reps, restSeconds: d.restSeconds,
+                         exerciseID: exercise.id, timed: d.timed)
+    }
+
+    /// La voce con un altro esercizio del catalogo ("Cambia esercizio"): serie, ripetizioni, peso e pausa restano;
+    /// se il nuovo esercizio si fa nell'altro modo (a tempo o a ripetizioni) si passa a quel modo.
+    public func replacedWith(_ exercise: CatalogExercise) -> PlanEntry {
+        var e = self
+        e.name = exercise.name
+        e.exerciseID = exercise.id
+        return e.withTimed(TimedRules.isTimedByDefault(exercise))
+    }
 }
 
 public struct PlanDay: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var title: String
     public var entries: [PlanEntry]
-    public init(id: UUID = UUID(), title: String, entries: [PlanEntry]) {
-        self.id = id; self.title = title; self.entries = entries
+    /// Chiave del titolo quando il giorno viene da una scheda "Su misura" in modifica (CustomPlanEditing): su Android
+    /// e' nell'id del giorno ("k:" + chiave), qui l'id e' un UUID e la chiave sta a parte. nil per le schede scritte a mano.
+    public var titleKey: String?
+    public init(id: UUID = UUID(), title: String, entries: [PlanEntry], titleKey: String? = nil) {
+        self.id = id; self.title = title; self.entries = entries; self.titleKey = titleKey
     }
 }
 

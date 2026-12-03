@@ -26,7 +26,9 @@ TITOLARE = "Nicola Gabriele Almeno"
 INDIRIZZO = ""          # indirizzo del titolare (lo stesso di Play Console); vuoto = non mostrato
 EMAIL = "mygymhelper@gmail.com"
 SITO = "https://mygymhelper-site.github.io/"
-DATA = {"it": "3 novembre 2026", "en": "3 November 2026"}
+DATA = {"it": "9 novembre 2026", "en": "9 November 2026"}
+# Date proprie di un documento (se cambia solo quello): disclaimer rivisto con le indicazioni del legale.
+DATA_DOC = {"disclaimer": {"it": "27 novembre 2026", "en": "27 November 2026"}}
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "legal"
@@ -39,14 +41,14 @@ DOCS = ("privacy", "disclaimer", "consent")
 LANGS = ("it", "en")
 
 
-def for_platform(text: str, platform: str, lang: str) -> str:
+def for_platform(text: str, platform: str, lang: str, doc: str = "") -> str:
     """Tiene i blocchi della piattaforma, toglie gli altri e sostituisce i segnaposto."""
     for p in PLATFORMS:
         pattern = re.compile(rf"<!--{p}-->(.*?)<!--/{p}-->", re.S)
         text = pattern.sub((lambda m: m.group(1)) if p == platform else "", text)
     titolare = TITOLARE + (f", {INDIRIZZO}" if INDIRIZZO else "")
     text = (text.replace("{{TITOLARE}}", titolare).replace("{{EMAIL}}", EMAIL)
-                .replace("{{DATA}}", DATA[lang]).replace("{{SITO}}", SITO))
+                .replace("{{DATA}}", DATA_DOC.get(doc, DATA)[lang]).replace("{{SITO}}", SITO))
     if platform == "web":
         text = text.replace("[nome dell'app]", APP_NAME)
     if "{{" in text or "<!--" in text:
@@ -99,11 +101,11 @@ PAGES = {  # chiave -> nome del file per lingua e voce del menu
 
 DELETE_PAGE = {
     "it": f"""# Eliminare l'account {APP_NAME}
-L'account di {APP_NAME} è facoltativo: chi usa l'app senza accedere non ha dati sul nostro server.
+Per usare {APP_NAME} serve un account (accesso con Google, o con Apple su iPhone). Puoi eliminarlo in qualsiasi momento.
 ## Dall'app (consigliato)
-- Apri {APP_NAME} e vai in **Area personale > Account**.
+- Apri {APP_NAME} e vai in **Impostazioni > Account**.
 - Tocca **Elimina account** e conferma.
-Vengono cancellati subito l'account e i dati collegati sul server: profilo, elenchi di esercizi e stato della licenza. I dati salvati sul telefono (allenamenti, misure, impostazioni) restano finché non li elimini da **Area personale > Elimina tutti i dati locali** o finché non disinstalli l'app.
+Vengono cancellati subito l'account e i dati collegati sul server: profilo, elenchi di esercizi e stato della licenza. I dati salvati sul telefono (allenamenti, misure, impostazioni) restano finché non li elimini da **Impostazioni > Elimina tutti i dati locali** o finché non disinstalli l'app.
 ## Se non hai più l'app
 Scrivi a {EMAIL} dall'indirizzo e-mail collegato al tuo account (quello dell'account Google o Apple con cui hai fatto l'accesso), con oggetto "Eliminazione account". Elimineremo l'account e i dati collegati entro 30 giorni e ti confermeremo l'avvenuta cancellazione.
 ## Abbonamenti
@@ -114,11 +116,11 @@ Eliminare l'account non annulla l'abbonamento, che è gestito dallo store:
 Non conserviamo dati di pagamento né dati sulla salute: restano rispettivamente allo store e sul tuo telefono. Per maggiori dettagli leggi l'informativa sulla privacy: {SITO}it/privacy.html
 """,
     "en": f"""# Deleting your {APP_NAME} account
-A {APP_NAME} account is optional: if you use the app without signing in, we hold no data about you on our server.
+{APP_NAME} requires an account (sign in with Google, or with Apple on iPhone). You can delete it at any time.
 ## From the app (recommended)
-- Open {APP_NAME} and go to **My area > Account**.
+- Open {APP_NAME} and go to **Settings > Account**.
 - Tap **Delete account** and confirm.
-The account and the related server data are deleted immediately: profile, exercise lists and licence status. Data stored on your phone (workouts, measurements, settings) stays until you delete it from **My area > Delete all local data** or uninstall the app.
+The account and the related server data are deleted immediately: profile, exercise lists and licence status. Data stored on your phone (workouts, measurements, settings) stays until you delete it from **Settings > Delete all local data** or uninstall the app.
 ## If you no longer have the app
 Write to {EMAIL} from the e-mail address linked to your account (the Google or Apple account you signed in with), with the subject "Account deletion". We will delete the account and the related data within 30 days and confirm the deletion to you.
 ## Subscriptions
@@ -233,7 +235,7 @@ def main():
         for doc in DOCS:
             for lang in LANGS:
                 src = (SRC / f"{doc}.{lang}.md").read_text(encoding="utf-8")
-                (out / f"{doc}.{lang}.md").write_text(for_platform(src, platform, lang), encoding="utf-8", newline="\n")
+                (out / f"{doc}.{lang}.md").write_text(for_platform(src, platform, lang, doc), encoding="utf-8", newline="\n")
 
     # 2) sito
     for lang in LANGS:
@@ -241,7 +243,7 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
         other = "en" if lang == "it" else "it"
         for key in ("privacy", "disclaimer"):
-            md = for_platform((SRC / f"{key}.{lang}.md").read_text(encoding="utf-8"), "web", lang)
+            md = for_platform((SRC / f"{key}.{lang}.md").read_text(encoding="utf-8"), "web", lang, key)
             fname = PAGES[key][lang][0]
             (d / fname).write_text(page(lang, key, first_heading(md), md, PAGES[key][other][0]), encoding="utf-8", newline="\n")
         (d / PAGES["delete"][lang][0]).write_text(

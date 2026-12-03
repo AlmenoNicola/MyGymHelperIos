@@ -313,6 +313,10 @@ public enum CustomPlanGenerator {
     /// - addominali 3×15 45" (dimagrimento 3×20 30"); polpacci 4×15 60";
     /// - dai 50 anni: ripetizioni almeno 10 e +30" di pausa sui multiarticolari; dai 65 anni al massimo 3 serie.
     static func parametersFor(_ ex: CatalogExercise, muscle: MuscleGroup, _ i: CustomPlanInput) -> PresetItem {
+        // Esercizi a tempo (plank e simili, 19 novembre 2026): 3 serie da 30 secondi, pausa di 45 secondi.
+        if TimedRules.isTimedByDefault(ex) {
+            return PresetItem(ex.id, sets: 3, reps: WorkoutParameters.defaultHoldSeconds, restSeconds: 45, timed: true)
+        }
         let e = i.experience
         var (sets, reps, rest): (Int, Int, Int)
         if muscle == .abs || muscle == .obliques {
@@ -354,6 +358,49 @@ public enum CustomPlanGenerator {
     }
 }
 
+/// Modifica della scheda "Su misura" con l'editor delle schede scritte a mano (19 novembre 2026): la scheda diventa un
+/// TrainingPlan da modificare e poi torna una scheda dell'app con lo stesso id e lo stesso nome.
+/// - Ogni allenamento porta la chiave del titolo (PlanDay.titleKey; su Android nell'id "k:" + chiave): se il titolo non
+///   e' stato cambiato resta la chiave (tradotta nella lingua del telefono), altrimenti si salva il testo scritto.
+/// - Si tengono solo le voci collegate a un esercizio del catalogo; serie diverse: vale la prima serie.
+/// - Gli allenamenti rimasti senza esercizi si tolgono (ne resta almeno uno: senza voci la scheda non cambia).
+/// Uguale su Android (CustomPlanEditing in CustomPlans.kt).
+public enum CustomPlanEditing {
+    public static func toTrainingPlan(_ plan: PresetPlan, catalog: [CatalogExercise], title: (String) -> String) -> TrainingPlan {
+        TrainingPlan(days: plan.days.map { d in
+            PlanDay(title: title(d.titleKey), entries: d.items.map { p in
+                PlanEntry(name: catalog.first { $0.id == p.exerciseID }?.name ?? p.exerciseID, sets: p.sets,
+                          repsMin: p.reps, repsMax: p.reps, restSeconds: p.restSeconds,
+                          weightKg: p.weightKg > 0 ? p.weightKg : nil, exerciseID: p.exerciseID, timed: p.timed)
+            }, titleKey: d.titleKey)
+        })
+    }
+
+    public static func fromTrainingPlan(original: PresetPlan, edited: TrainingPlan, title: (String) -> String) -> PresetPlan {
+        let d = WorkoutItem.defaultParameters
+        let days: [PresetDay] = edited.days.compactMap { day in
+            let items: [PresetItem] = day.entries.compactMap { e in
+                guard let id = e.exerciseID else { return nil }
+                let first = e.perSet.first
+                return PresetItem(id, sets: e.sets ?? d.sets, reps: first?.reps ?? e.repsMin ?? e.repsMax ?? d.reps,
+                                  restSeconds: e.restSeconds ?? d.restSeconds,
+                                  weightKg: first?.weightKg ?? e.weightKg ?? 0, timed: e.timed)
+            }
+            if items.isEmpty { return nil }
+            let key = day.titleKey
+            let text = day.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let titleKey: String
+            if let key, text.isEmpty || text == title(key) { titleKey = key }
+            else { titleKey = text.isEmpty ? (key ?? "custom.title") : text }
+            return PresetDay(titleKey: titleKey, items: items)
+        }
+        if days.isEmpty { return original }
+        var plan = original
+        plan.days = days
+        return plan
+    }
+}
+
 /// Conversione JSON delle schede create: stessa struttura di Android (dentro AppData, chiave "customPlans").
 /// Su iOS ogni scheda si salva in SwiftData (CustomPlanEntity) con questo JSON.
 public enum CustomPlanCodec {
@@ -372,7 +419,7 @@ public enum CustomPlanCodec {
                     "days": r.plan.days.map { d in
                         ["titleKey": d.titleKey, "items": d.items.map { p in
                             ["exerciseId": p.exerciseID, "sets": p.sets, "reps": p.reps,
-                             "restSeconds": p.restSeconds, "weightKg": p.weightKg] as [String: Any]
+                             "restSeconds": p.restSeconds, "weightKg": p.weightKg, "timed": p.timed] as [String: Any]
                         }] as [String: Any]
                     }
                 ] as [String: Any]
@@ -398,7 +445,8 @@ public enum CustomPlanCodec {
                 let items: [PresetItem] = (d["items"] as? [Any] ?? []).compactMap { pi in
                     guard let p = pi as? [String: Any], let exID = str(p["exerciseId"]) else { return nil }
                     return PresetItem(exID, sets: int(p["sets"]) ?? 3, reps: int(p["reps"]) ?? 10,
-                                      restSeconds: int(p["restSeconds"]) ?? 90, weightKg: num(p["weightKg"]) ?? 0)
+                                      restSeconds: int(p["restSeconds"]) ?? 90, weightKg: num(p["weightKg"]) ?? 0,
+                                      timed: (p["timed"] as? Bool) ?? false)
                 }
                 return PresetDay(titleKey: title, items: items)
             }

@@ -130,21 +130,21 @@ supabase secrets set GOOGLE_PUBSUB_AUDIENCE=https://<ref>.supabase.co/functions/
 - Stati: attivo/prova → accesso; annullato → accesso fino alla scadenza; periodo di tolleranza → accesso;
   sospeso, in pausa, scaduto → nessun accesso; rimborso o revoca → `revoked`.
 - La migrazione `20261021000000_google_play.sql` evita che la scadenza del vecchio acquisto, dopo un cambio
-  Mid → Full, tolga il piano nuovo (e che un abbonamento scaduto su uno store tolga quello attivo sull'altro).
+  di piano base (es. mensile → annuale), tolga il piano nuovo (e che un abbonamento scaduto su uno store tolga quello attivo sull'altro).
 - `delete-account` dall'app Android invia `{"platform":"android"}`: se l'account era stato creato su iPhone con Apple,
   la revoca dei token Apple non è possibile da Android (l'account si elimina comunque; resta un avviso nei log).
 - Test: `deno test supabase/functions/_shared/google_test.ts` (6 test, passano).
 
 ## 9. Licenze gratuite assegnate a mano
-Per dare a qualcuno Mid o Full gratis fino a una data, senza passare dagli store. Si fa solo dal **SQL Editor**
+Per dare a qualcuno l'abbonamento Pro gratis fino a una data, senza passare dagli store. Si fa solo dal **SQL Editor**
 di Supabase (le funzioni sono nello schema `licensing`, non raggiungibile dall'app). Serve la migrazione
-`20261103000000_manual_licenses.sql`.
+`20261103000000_manual_licenses.sql` (e `20261104000000_remove_mid.sql`: solo Pro, nel database `full`).
 
 ```sql
--- Full gratis fino al 31/12/2026 compreso (l'utente si indica con l'e-mail dell'account o con il suo UID)
+-- Pro gratis fino al 31/12/2026 compreso (l'utente si indica con l'e-mail dell'account o con il suo UID)
 select * from licensing.grant_free_license('nome@esempio.it', '2026-12-31');
--- Mid, con una nota
-select * from licensing.grant_free_license('nome@esempio.it', '2027-06-30', 'mid', 'beta tester');
+-- Pro con una nota ('pro' e 'full' sono la stessa cosa; nel database si salva 'full')
+select * from licensing.grant_free_license('nome@esempio.it', '2027-06-30', 'pro', 'beta tester');
 -- Rinnovo o cambio: si richiama grant_free_license con la nuova data/piano (aggiorna la licenza aperta)
 -- Revoca immediata
 select licensing.revoke_free_license('nome@esempio.it');

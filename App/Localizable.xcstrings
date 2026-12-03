@@ -7,6 +7,1111 @@
     " " : {
 
     },
+    "compare.equipmentPills" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exercise search by equipment"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ricerca esercizi per attrezzo"
+          }
+        }
+      }
+    },
+    "compare.sessionCorrection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix reps and weight during the workout"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correzione di ripetizioni e peso durante l'allenamento"
+          }
+        }
+      }
+    },
+    "correction.button %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix set %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correggi serie %lld"
+          }
+        }
+      }
+    },
+    "correction.last" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fix the last set"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correggi l'ultima serie"
+          }
+        }
+      }
+    },
+    "correction.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The weight also applies to the remaining sets and to the list."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il peso vale anche per le serie che restano e per l'elenco."
+          }
+        }
+      }
+    },
+    "correction.reps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps done"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripetizioni fatte"
+          }
+        }
+      }
+    },
+    "correction.title %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set %lld done"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie %lld fatta"
+          }
+        }
+      }
+    },
+    "correction.weight" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weight used"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peso usato"
+          }
+        }
+      }
+    },
+    "counter.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seconds"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secondi"
+          }
+        }
+      }
+    },
+    "custom.createCard.fromList" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Da lista di esercizi"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From an exercise list"
+          }
+        }
+      }
+    },
+    "custom.createCard.summary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su misura: l'app la prepara dai tuoi dati e dal tuo obiettivo. Da lista di esercizi: scegli tu gli esercizi dal catalogo, con serie, ripetizioni, peso e pausa."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailored: the app builds it from your details and your goal. From an exercise list: you pick the exercises from the catalogue, with sets, reps, weight and rest."
+          }
+        }
+      }
+    },
+    "custom.createCard.tailored" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su misura"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tailored"
+          }
+        }
+      }
+    },
+    "custom.createCard.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea una scheda"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a plan"
+          }
+        }
+      }
+    },
+    "custom.edit" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit exercises"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica esercizi"
+          }
+        }
+      }
+    },
+    "ex.equipment" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Equipment"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attrezzo"
+          }
+        }
+      }
+    },
+    "plans.picker.add" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add exercise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi esercizio"
+          }
+        }
+      }
+    },
+    "plans.picker.change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change exercise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia esercizio"
+          }
+        }
+      }
+    },
+    "plans.picker.replacing %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instead of: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al posto di: %@"
+          }
+        }
+      }
+    },
+    "plans.review.addExercise" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add exercise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi esercizio"
+          }
+        }
+      }
+    },
+    "plans.review.addManual" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the name yourself"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivi il nome a mano"
+          }
+        }
+      }
+    },
+    "plans.review.change" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change exercise"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia esercizio"
+          }
+        }
+      }
+    },
+    "plans.review.emptyDay" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No exercises yet: tap “Add exercise”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun esercizio: tocca «Aggiungi esercizio»."
+          }
+        }
+      }
+    },
+    "plans.review.pick" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from the catalogue"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli dal catalogo"
+          }
+        }
+      }
+    },
+    "plans.review.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seconds"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Secondi"
+          }
+        }
+      }
+    },
+    "reminder.ask.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell me which days and what time you train: I'll remind you beforehand."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimmi in che giorni e a che ora ti alleni: ti avviso prima."
+          }
+        }
+      }
+    },
+    "reminder.ask.later" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not now"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non ora"
+          }
+        }
+      }
+    },
+    "reminder.ask.setup" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set up"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imposta"
+          }
+        }
+      }
+    },
+    "reminder.ask.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Want a reminder?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi un promemoria?"
+          }
+        }
+      }
+    },
+    "reminder.blocked" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are blocked: turn them on in your phone settings."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche bloccate: attivale nelle impostazioni del telefono."
+          }
+        }
+      }
+    },
+    "reminder.channel" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout reminder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promemoria allenamento"
+          }
+        }
+      }
+    },
+    "reminder.days" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Days and times"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giorni e orari"
+          }
+        }
+      }
+    },
+    "reminder.enable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout reminder"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promemoria allenamento"
+          }
+        }
+      }
+    },
+    "reminder.lead" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avvisami prima"
+          }
+        }
+      }
+    },
+    "reminder.lead.120" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 hours"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 ore"
+          }
+        }
+      }
+    },
+    "reminder.lead.30" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minutes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "30 minuti"
+          }
+        }
+      }
+    },
+    "reminder.lead.60" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 hour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ora"
+          }
+        }
+      }
+    },
+    "reminder.noDays" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose at least one day."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli almeno un giorno."
+          }
+        }
+      }
+    },
+    "reminder.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Never before 7:00 AM."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non arriva mai prima delle 7:00."
+          }
+        }
+      }
+    },
+    "reminder.notif.body %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your workout is at %@: get your bag ready!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %@ ti aspetta l'allenamento: prepara la borsa!"
+          }
+        }
+      }
+    },
+    "reminder.notif.bodyList %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%2$@” is at %1$@: get your bag ready!"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %1$@ ti aspetta «%2$@»: prepara la borsa!"
+          }
+        }
+      }
+    },
+    "reminder.notif.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout today"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oggi ti alleni"
+          }
+        }
+      }
+    },
+    "reminder.openSettings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri le impostazioni"
+          }
+        }
+      }
+    },
+    "reminder.subtitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A heads-up before every workout"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ti avviso prima di ogni allenamento"
+          }
+        }
+      }
+    },
+    "reminder.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promemoria"
+          }
+        }
+      }
+    },
+    "resume.continue" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi"
+          }
+        }
+      }
+    },
+    "resume.discard" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scarta"
+          }
+        }
+      }
+    },
+    "resume.plan.body %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” wasn't saved: pick up where you left off or discard it."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» non è stata salvata: riprendila da dove eri rimasto o scartala."
+          }
+        }
+      }
+    },
+    "resume.plan.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsaved plan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheda non salvata"
+          }
+        }
+      }
+    },
+    "resume.session.body %@ %lld %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld of %3$lld sets done. Resume from the rest before the next set, or discard (the sets you did stay in your history)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@: %2$lld serie fatte su %3$lld. Riprendi dalla pausa prima della serie successiva o scarta (le serie fatte restano nello storico)."
+          }
+        }
+      }
+    },
+    "resume.session.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workout interrupted"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allenamento interrotto"
+          }
+        }
+      }
+    },
+    "session.music.resume" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resume music"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riprendi musica"
+          }
+        }
+      }
+    },
+    "session.music.stop" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop music"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ferma musica"
+          }
+        }
+      }
+    },
+    "timed.hold" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the position"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni la posizione"
+          }
+        }
+      }
+    },
+    "timed.mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How it's counted"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come si conta"
+          }
+        }
+      }
+    },
+    "timed.modeNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timed: choose how many seconds to hold each set (e.g. plank)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A tempo: per ogni serie scegli i secondi di tenuta (es. plank)."
+          }
+        }
+      }
+    },
+    "timed.modeReps" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reps"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripetizioni"
+          }
+        }
+      }
+    },
+    "timed.modeTime" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tempo"
+          }
+        }
+      }
+    },
+    "timed.nextTarget %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold: %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tenuta: %@"
+          }
+        }
+      }
+    },
+    "timed.readyNote" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timed exercise: a timer counts each set's seconds, no sensors needed. The voice counts down the last 3 seconds."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esercizio a tempo: un timer conta i secondi di ogni serie, senza sensori. La voce conta gli ultimi 3 secondi."
+          }
+        }
+      }
+    },
+    "timed.setResult %lld %@ %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set %1$lld: %2$@/%3$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serie %1$lld: %2$@/%3$@"
+          }
+        }
+      }
+    },
+    "timed.summary %lld %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$@ hold"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$@ di tenuta"
+          }
+        }
+      }
+    },
+    "tutorial.reminders.body" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the days and times you train: you'll get a notification 30 minutes, 1 or 2 hours before (never before 7:00 AM)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli i giorni e gli orari in cui ti alleni: ti arriva una notifica 30 minuti, 1 o 2 ore prima (mai prima delle 7:00)."
+          }
+        }
+      }
+    },
+    "tutorial.reminders.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promemoria"
+          }
+        }
+      }
+    },
+    "unit.seconds" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEC"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SEC"
+          }
+        }
+      }
+    },
+    "workout.keepAppOpen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni l'app aperta e lo schermo acceso mentre fai le ripetizioni: se esci dall'app o blocchi il telefono il conteggio si ferma."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the app open and the screen on while you do your reps: if you leave the app or lock the phone, counting stops."
+          }
+        }
+      }
+    },
     "—" : {
 
     },
@@ -4292,13 +5397,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This app provides general guidance and does not replace a nutritionist, a personal trainer or a doctor. Always consult a professional before changing your training or diet."
+            "value" : "An app for wellbeing and amateur fitness, not a medical device: it makes no diagnoses and does not replace the advice of a doctor, a nutritionist or a personal trainer. Sensor measurements are estimates."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa app fornisce indicazioni generali e non sostituisce un nutrizionista, un personal trainer o un medico. Consulta sempre un professionista prima di cambiare allenamento o alimentazione."
+            "value" : "App per il benessere e il fitness amatoriale, non un dispositivo medico: non fa diagnosi e non sostituisce il parere di un medico, di un nutrizionista o di un personal trainer. Le misure dei sensori sono stime."
           }
         }
       }
@@ -4309,13 +5414,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I have read and understood"
+            "value" : "I have read and accept: the app is not a medical device, makes no diagnoses and I train at my own risk"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ho letto e compreso"
+            "value" : "Ho letto e accetto: l'app non è un dispositivo medico, non fa diagnosi e mi alleno a mio rischio"
           }
         }
       }
@@ -5092,13 +6197,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Search exercise"
+            "value" : "Search exercise or muscle"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cerca esercizio"
+            "value" : "Cerca esercizio o muscolo"
           }
         }
       }
@@ -13700,13 +14805,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add exercise is at the bottom of the list's exercises (right below if the list is empty) and opens the picker: tap one or more muscles on the body (front and back) to see the exercises that work at least one of them (those that work them all are highlighted); the chosen muscles appear below the figure, tap the X to remove one. You can also filter by type (\"Bodyweight\" shows only exercises without equipment), or search by name. Tap an exercise, set sets, reps, weight and rest and add it: a message confirms it has been added. Then you can add more. Those already in the list have a tick and a coloured background."
+            "value" : "“Add exercise”, at the bottom of the list, opens the picker: tap the muscles on the figure, filter by type (“Bodyweight” = no equipment) or search by name. Tap an exercise, set sets, reps, weight and rest and add it. Those already in the list have a tick."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aggiungi esercizio è in fondo agli esercizi dell'elenco (se l'elenco è vuoto, subito sotto) e apre la scelta: tocca uno o più muscoli sul corpo (fronte e retro) per vedere gli esercizi che ne allenano almeno uno (in evidenza quelli che li allenano tutti); i muscoli scelti compaiono sotto la figura, tocca la X per toglierne uno. Puoi filtrare anche per tipo (\"Corpo libero\" mostra solo gli esercizi senza attrezzi), oppure cerca per nome. Tocca un esercizio, imposta serie, ripetizioni, peso e pausa e aggiungilo: un avviso ti conferma che è stato aggiunto. Poi puoi aggiungerne altri. Quelli già nell'elenco hanno la spunta e lo sfondo colorato."
+            "value" : "«Aggiungi esercizio», in fondo all'elenco, apre la scelta: tocca i muscoli sulla figura, filtra per tipo («Corpo libero» = senza attrezzi) o cerca per nome. Tocca un esercizio, imposta serie, ripetizioni, peso e pausa e aggiungilo. Quelli già nell'elenco hanno la spunta."
           }
         }
       }
@@ -13734,13 +14839,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Machine taken or missing equipment? On the start screen of an exercise press \"Do an alternative exercise\": the exercise list opens with its filters, already set to the same muscles. Pick one and set sets, reps, weight and rest (they start from the original exercise), then press \"Only for this session\" to do it in its place today, or \"Replace in the list\" to swap it for good. You also find it when editing an exercise in the list (the pencil): there you pick the alternative and can replace it in the list without starting the exercise."
+            "value" : "Machine taken or missing equipment? Press “Do an alternative exercise” (when starting the exercise or when editing it): pick an exercise for the same muscles, set it up and choose whether to do it only for this session or replace it in the list."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Macchina occupata o attrezzo che manca? Nella schermata di avvio di un esercizio premi \"Fai esercizio alternativo\": si apre l'elenco degli esercizi con i filtri, già impostato sugli stessi muscoli. Scegline uno e imposta serie, ripetizioni, peso e pausa (partono da quelli dell'esercizio originale), poi premi \"Solo per questa sessione\" per farlo al suo posto oggi, oppure \"Sostituisci nell'elenco\" per cambiarlo in modo definitivo. Lo trovi anche nella modifica di un esercizio dell'elenco (la matita): lì scegli l'alternativa e puoi sostituirla nell'elenco senza avviare l'esercizio."
+            "value" : "Macchina occupata o attrezzo che manca? Premi «Fai esercizio alternativo» (all'avvio dell'esercizio o nella modifica): scegli un esercizio per gli stessi muscoli, imposta i parametri e decidi se farlo solo per questa sessione o sostituirlo nell'elenco."
           }
         }
       }
@@ -13901,16 +15006,16 @@
     "tutorial.exercisesLinks.body" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Lists you find ready-made lists (glutes included) and saved ones; use \"Search\" to find a list by its name or by an exercise it contains. In Plans (Pro) you upload your gym's plan from a photo: if your phone has AI (Apple Intelligence or Gemini Nano) it recognizes exercises, sets, reps and weights and links the exercises to the catalog, without the text leaving your phone. Data it can't find is shown in orange: you fill it in, or confirm the import as it is."
-          }
-        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Elenchi trovi elenchi pronti (anche per i glutei) e quelli salvati; con \"Cerca\" trovi un elenco dal nome o da un esercizio che contiene. In Schede (Pro) carichi la scheda della tua palestra da una foto: se il telefono ha l'AI (Apple Intelligence o Gemini Nano) riconosce esercizi, serie, ripetizioni e pesi e collega gli esercizi al catalogo, senza far uscire il testo dal telefono. I dati che non trova sono in arancione: li completi tu, oppure confermi l'importazione così com'è."
+            "value" : "In Elenchi trovi gli elenchi pronti e quelli salvati, e li cerchi per nome o per esercizio. In Schede (Pro) carichi la scheda della palestra da una foto: l'AI del telefono riconosce esercizi, serie, ripetizioni e pesi, senza far uscire il testo dal telefono. Quello che non trova è in arancione: lo completi tu."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Lists you find ready-made and saved lists, and search them by name or by exercise. In Plans (Pro) you load your gym's plan from a photo: the phone's AI recognizes exercises, sets, reps and weights, without the text leaving your phone. What it can't find is shown in orange: you fill it in."
           }
         }
       }
@@ -13921,13 +15026,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Lists you find ready-made lists (glutes included) and saved ones; use \"Search\" to find a list by its name or by an exercise it contains. In Plans (Pro) you enter your gym's plan manually: exercises, sets, reps and weights: while you type the name it suggests exercises from the list to pick."
+            "value" : "In Lists you find ready-made and saved lists, and search them by name or by exercise. In Plans (Pro) you type in your gym's plan: while you type the name it suggests exercises from the catalogue."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In Elenchi trovi elenchi pronti (anche per i glutei) e quelli salvati; con \"Cerca\" trovi un elenco dal nome o da un esercizio che contiene. In Schede (Pro) inserisci a mano la scheda della tua palestra: esercizi, serie, ripetizioni e pesi: mentre scrivi il nome ti propone gli esercizi dell'elenco da scegliere."
+            "value" : "In Elenchi trovi gli elenchi pronti e quelli salvati, e li cerchi per nome o per esercizio. In Schede (Pro) scrivi a mano la scheda della tua palestra: mentre scrivi il nome ti propone gli esercizi del catalogo."
           }
         }
       }
@@ -13955,13 +15060,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Here is the catalogue, with almost 900 exercises (your plans are in Workout and under the \"Lists\" button, with the ready-made lists by body area). Choose one or more muscles on the figure (you see the exercises that work at least one of them; the chosen muscles appear below the figure, tap the X to remove one), find an exercise by typing its name in \"Search exercise\", right below the figure, or choose a type (strength, plyometrics, stretching, cardio); use \"Bodyweight\" to see only exercises without equipment. Open an exercise: see the photos, the muscles it works highlighted on the body (primary and secondary) and read how to do it."
+            "value" : "Here is the catalogue, with almost 900 exercises. Choose one or more muscles on the figure or an area (Chest, Back…), search by name or muscle in “Search exercise or muscle” or filter by type (“Bodyweight” = no equipment; with Pro also by equipment). Open an exercise to see the photos, the muscles it works and how to do it."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qui c'è il catalogo, con quasi 900 esercizi (le tue schede sono in Allenamento e nel pulsante \"Elenchi\", con gli elenchi pronti per zona del corpo). Scegli uno o più muscoli sulla figura (vedi gli esercizi che ne allenano almeno uno; i muscoli scelti compaiono sotto la figura, con la X ne togli uno), cerca un esercizio scrivendo il nome in \"Cerca esercizio\", subito sotto la figura, o scegli il tipo (forza, pliometria, stretching, cardio); con \"Corpo libero\" vedi solo gli esercizi senza attrezzi. Apri un esercizio: vedi le foto, sul corpo i muscoli che allena (principali e secondari) e come si esegue."
+            "value" : "Qui c'è il catalogo, con quasi 900 esercizi. Scegli uno o più muscoli sulla figura o una zona (Torace, Schiena…), cerca per nome o muscolo in «Cerca esercizio o muscolo» o filtra per tipo («Corpo libero» = senza attrezzi; con il Pro anche per attrezzo). Apri un esercizio per vedere le foto, i muscoli che allena e come si esegue."
           }
         }
       }
@@ -14057,13 +15162,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With the Pro subscription, in the filters box below the figure, mark the equipment you have available (dumbbells, kettlebell, bands, Pilates ring…): you can view, add or remove it whenever you like. Then turn on the \"Available equipment only\" filter, here and in Add exercise, to see only the exercises you can do with it: the marked equipment lights up. Bodyweight exercises are always shown."
+            "value" : "With Pro, in the filters below the figure, mark the equipment you have available. Turn on “Available equipment only” (here and in Add exercise) to see only the exercises you can do: bodyweight ones are always shown."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con l'abbonamento Pro, nel riquadro dei filtri sotto la figura, segni gli attrezzi che hai a disposizione (manubri, kettlebell, elastici, anello pilates…): puoi vederli, aggiungerli o toglierli quando vuoi. Poi accendi il filtro \"Solo attrezzi disponibili\", qui e in Aggiungi esercizio, per vedere solo gli esercizi che puoi fare con quelli: gli attrezzi segnati si illuminano. Gli esercizi a corpo libero si vedono sempre."
+            "value" : "Con il Pro, nei filtri sotto la figura, segni gli attrezzi che hai a disposizione. Accendi «Solo attrezzi disponibili» (qui e in Aggiungi esercizio) per vedere solo gli esercizi che puoi fare: quelli a corpo libero si vedono sempre."
           }
         }
       }
@@ -14091,13 +15196,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the circle at the top to set your profile photo (it stays on your phone only). In Settings you also find account, plans and subscriptions, consent to health data, voice, rep counting calibration, legal documents and data deletion."
+            "value" : "Tap the circle at the top to set your profile photo (it stays on your phone only). Here you also find account, plans and subscriptions, consent to health data, voice, rep counting calibration, legal documents and data deletion."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tocca il cerchio in alto per mettere la tua foto profilo (resta solo sul telefono). Nelle Impostazioni trovi anche account, piani e abbonamenti, consenso ai dati sulla salute, voce, calibrazione del conteggio, documenti legali e cancellazione dei dati."
+            "value" : "Tocca il cerchio in alto per mettere la tua foto profilo (resta solo sul telefono). Qui trovi anche account, piani e abbonamenti, consenso ai dati sulla salute, voce, calibrazione del conteggio, documenti legali e cancellazione dei dati."
           }
         }
       }
@@ -14125,13 +15230,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you have no list yet, with the Pro subscription you find “Create your plan” right here. Exercises you add are gathered here in a closed box: tap it to open the list (and again to close it). Each one appears with the muscles it works drawn on the body, sets, reps, weight and rest (with different sets, the reps and weight of each set): tap one to start, the pencil to edit it, the bin to remove it. Done ones turn green and show the calories burned (an estimate, counting only the sets you did); at the bottom you find the total with a note. Reset clears them. Below “Loaded exercises”, the “My plans” box gathers the plans made with “Create your plan” and those you wrote yourself. With \"Next exercise\" (on by default in new lists) you move on to the next one, but it always starts when you say so. When editing an exercise, \"Today's suggestion\" has an Apply button only when it has a result; if you haven't done the exercise yet it suggests a cautious starting weight based on your Profile. The Pro subscription lets you save several lists (Select plan). You can type the weight or use + and −: they move in 0.5 kg steps up to 4 kg, then 1 kg up to 10 kg, then 5 kg."
+            "value" : "The exercises you add are in this box: tap it to open it. Tap an exercise to start, the pencil to edit it (sets, reps, weight and rest), the bin to remove it. Done ones turn green, with the calories burned (estimate); Reset clears them. With Pro: “Create your plan”, several lists (Select plan) and “My plans”."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se non hai ancora nessun elenco, con l'abbonamento Pro qui trovi subito «Crea la tua scheda». Gli esercizi aggiunti sono raccolti qui in un riquadro chiuso: toccalo per aprire l'elenco (e di nuovo per chiuderlo). Ognuno compare con i muscoli che allena disegnati sul corpo, serie, ripetizioni, peso e pausa (con le serie diverse, ripetizioni e peso di ogni serie): toccane uno per iniziare, la matita per modificarlo, il cestino per toglierlo. Quelli fatti diventano verdi e mostrano le calorie bruciate (una stima, calcolata solo sulle serie fatte); in fondo trovi il totale con un avviso. Reset li azzera. Sotto «Esercizi caricati», il riquadro «Le mie schede» raccoglie le schede fatte con «Crea la tua scheda» e quelle scritte da te. Con \"Esercizio successivo\" (acceso di default nei nuovi elenchi) passi al prossimo, ma parte sempre quando lo decidi tu. Nella modifica di un esercizio, \"Consiglio per oggi\" ha il pulsante Applica solo quando ha un risultato; se non hai ancora fatto l'esercizio propone un peso di partenza prudente in base al tuo Profilo. Con l'abbonamento Pro puoi salvare più elenchi (Seleziona scheda). Il peso puoi scriverlo a mano oppure usare + e −: sale di 0,5 kg fino a 4 kg, poi di 1 kg fino a 10 kg e poi di 5 kg."
+            "value" : "Gli esercizi aggiunti sono in questo riquadro: toccalo per aprirlo. Tocca un esercizio per iniziare, la matita per modificarlo (serie, ripetizioni, peso e pausa), il cestino per toglierlo. Quelli fatti diventano verdi, con le calorie bruciate (stima); Reset li azzera. Con il Pro: «Crea la tua scheda», più elenchi (Seleziona scheda) e «Le mie schede»."
           }
         }
       }
@@ -14244,13 +15349,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With the Pro subscription, every two weeks after a workout we ask whether your plan is too light, about right or too heavy. We check the reps in your History and prepare new loads in “Today's suggestion”: Apply updates the plan and your lists, and you can always go back to the previous plan. If the text written by the AI seems inappropriate, report it with “Report AI text”."
+            "value" : "With Pro, every two weeks after a workout we ask whether your plan is too light, about right or too heavy. “Today's suggestion” shows the new loads: Apply updates the plan and your lists, and you can always go back. Inappropriate AI text? Use “Report AI text”."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con l'abbonamento Pro, ogni due settimane a fine allenamento ti chiediamo se la scheda è troppo leggera, giusta o troppo pesante. Controlliamo le ripetizioni dello Storico e prepariamo i nuovi carichi in «Consiglio per oggi»: con Applica si aggiornano scheda ed elenchi, e puoi sempre tornare alla scheda precedente. Se il testo scritto dall'IA ti sembra inappropriato, segnalalo con «Segnala il testo dell'IA»."
+            "value" : "Con il Pro, ogni due settimane a fine allenamento ti chiediamo se la scheda è leggera, giusta o pesante. In «Consiglio per oggi» trovi i nuovi carichi: Applica aggiorna scheda ed elenchi e puoi sempre tornare indietro. Testo dell'IA inappropriato? Usa «Segnala il testo dell'IA»."
           }
         }
       }
@@ -14312,13 +15417,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "At the bottom of the page, the “Ready-made plans” box (tap it to open it) gathers the pre-built plans, sorted by workouts a week: choose your workout plan and a day and it becomes your list. Each plan shows its difficulty in a coloured badge: green for Beginner, orange for Intermediate, red for Expert. Everyone gets the basic total body plan; Pro adds Beginner, Full body in 2 workouts, Push/Pull/Legs, Upper/Lower, Bodyweight and stretching. Right below the list, with the Pro subscription, there is “Create your plan”: enter height, weight, sex, age, goal (lose weight, maintain or build muscle), experience, workouts a week (1 to 7; with 7, one is stretching) and where you train, and the app builds a plan for you; you can create more than one, rename them and redo them. Plans created by the app and those you write yourself (Exercises > Plans, Pro) are in the list, in the “My plans” box, labelled “Created by the app” or “Made by you”."
+            "value" : "At the bottom, “Ready-made plans” (tap it to open it) gathers pre-built plans, with a coloured difficulty: pick a plan and a day and it becomes your list. With Pro, below the list, “Create a plan”: “Tailored” builds one from your details, your goal and your workouts a week (1 to 7); “From an exercise list” lets you pick exercises from the catalogue and change them whenever you like (tailored plans too, with “Edit exercises”)."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In fondo alla pagina, il riquadro «Schede pronte» (toccalo per aprirlo) raccoglie le schede già organizzate, ordinate per allenamenti a settimana: scegli la tua scheda di esercizi e un giorno e diventa il tuo elenco. Ogni scheda mostra la difficoltà in una pastiglia colorata: verde per Principiante, arancione per Intermedio, rosso per Esperto. Per tutti c'è la scheda base total body; con il Pro anche Principiante, Full body in 2 allenamenti, Push/Pull/Legs, Upper/Lower, Corpo libero e stretching. Subito sotto l'elenco, con l'abbonamento Pro, c'è «Crea la tua scheda»: inserisci altezza, peso, sesso, età, obiettivo (dimagrire, mantenere o massa), esperienza, allenamenti a settimana (da 1 a 7; con 7 uno è di stretching) e dove ti alleni, e l'app prepara una scheda su misura; puoi crearne più di una, rinominarle e rifarle. Le schede create dall'app e quelle scritte da te (Esercizi > Schede, Pro) sono nell'elenco, nel riquadro «Le mie schede», con l'etichetta «Creata dall'app» o «Fatta da te»."
+            "value" : "In fondo, «Schede pronte» (toccalo per aprirlo) raccoglie schede già organizzate, con la difficoltà colorata: scegli una scheda e un giorno e diventa il tuo elenco. Con il Pro, sotto l'elenco, «Crea una scheda»: «Su misura» la prepara dai tuoi dati, dall'obiettivo e dagli allenamenti a settimana (da 1 a 7); «Da lista di esercizi» ti fa scegliere gli esercizi dal catalogo e cambiarli quando vuoi (anche nelle schede su misura, con «Modifica esercizi»)."
           }
         }
       }
@@ -14482,13 +15587,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose where the phone is and press Start: the app counts up/down, left/right or forward/back movement depending on the exercise (you can change it when editing the exercise). The exercise explanation plays (you can skip it), then counting starts: the voice tells you when to stop, counts the rest and tells you when to start again. If you stop early, press \"I stopped\"; if you did all the reps but the count missed some, press \"All reps done\"; if it does not count your movements, try the button to change the movement being counted. During the rest before the last set, the voice lets you know and introduces the next exercise: name, muscles, equipment and where to put the phone. At the end you get a summary with the estimated calories burned, and tips."
+            "value" : "Choose where the phone is and press Start. After the explanation (you can skip it) counting starts: the voice tells you when to stop, counts the rest and tells you when to start again. If you stop early press “I stopped”; if the count missed some reps, “All reps done”. With Pro, during the rest “Fix set” lets you enter the reps and weight you really did: the new weight applies to the remaining sets and to the list. Timed exercises, like the plank, use a timer instead of counting; “Stop music” keeps the music off. At the end you get a summary with calories and tips; if the app closes halfway, you can resume from Workout."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scegli dove hai il telefono e premi Avvia: l'app conta il movimento su/giù, sinistra/destra o avanti/indietro in base all'esercizio (puoi cambiarlo nella modifica dell'esercizio). Parte la spiegazione dell'esercizio (puoi saltarla), poi il conteggio: la voce ti dice quando fermarti, conta la pausa e ti avvisa quando ricominciare. Se ti fermi prima, premi \"Mi sono fermato\"; se hai fatto tutte le ripetizioni ma il conteggio non le ha prese, premi \"Ripetizioni completate\"; se non conta i movimenti, prova il pulsante per cambiare il movimento contato. Nella pausa prima dell'ultima serie la voce ti avvisa e ti presenta il prossimo esercizio: nome, muscoli, attrezzo e dove mettere il telefono. Alla fine vedi il riepilogo con la stima delle calorie bruciate e i consigli."
+            "value" : "Scegli dove hai il telefono e premi Avvia. Dopo la spiegazione (puoi saltarla) parte il conteggio: la voce ti dice quando fermarti, conta la pausa e ti avvisa quando ripartire. Se ti fermi prima premi «Mi sono fermato»; se il conteggio ha perso delle ripetizioni, «Ripetizioni completate». Con il Pro, in pausa «Correggi serie» ti fa indicare ripetizioni e peso davvero fatti: il nuovo peso vale per le serie che restano e per l'elenco. Gli esercizi a tempo, come il plank, hanno un timer al posto del conteggio; «Ferma musica» tiene spenta la musica. Alla fine vedi il riepilogo con calorie e consigli; se l'app si chiude a metà, in Allenamento puoi riprendere."
           }
         }
       }
@@ -14550,13 +15655,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use an armband to fix the phone to your upper arm, forearm, thigh, shin or abdomen: the sensors count your reps by themselves. In a pocket counting is less accurate."
+            "value" : "Use an armband to fix the phone to your arm, thigh or abdomen: the sensors count your reps by themselves (in a pocket counting is less accurate). Keep the app open and the screen on while you do your reps: if you leave the app or lock the phone, counting stops."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con un porta-cellulare fissa il telefono al braccio, all'avambraccio, alla coscia, allo stinco o all'addome: i sensori contano le ripetizioni da soli. In tasca il conteggio è meno preciso."
+            "value" : "Con un porta-cellulare fissa il telefono al braccio, alla coscia o all'addome: i sensori contano le ripetizioni da soli (in tasca il conteggio è meno preciso). Tieni l'app aperta e lo schermo acceso mentre fai le ripetizioni: se esci dall'app o blocchi il telefono il conteggio si ferma."
           }
         }
       }
@@ -14618,13 +15723,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With the Pro subscription each set can have its own reps and weight (for example 3 sets of 10, then 2 of 8 with more weight). Tap the pencil of an exercise: each row has number of sets, reps and weight, so equal sets are entered only once; Add set adds a row, the bin removes it. During the workout you see and hear the reps and weight of the next set. In uploaded plans, rows with the same exercise on the same day become one exercise with its sets."
+            "value" : "With Pro each set can have its own reps and weight. Tap the pencil of an exercise: each row has number of sets, reps and weight; “Add set” adds a row, the bin removes it. During the workout you see and hear the reps and weight of the next set."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Con l'abbonamento Pro ogni serie può avere ripetizioni e peso diversi (per esempio 3 serie da 10 e poi 2 da 8 con più peso). Tocca la matita di un esercizio: ogni riga ha numero di serie, ripetizioni e peso, così le serie uguali si scrivono una volta sola; Aggiungi serie aggiunge una riga, il cestino la toglie. Durante l'allenamento vedi e senti ripetizioni e peso della serie successiva. Nelle schede caricate, le righe con lo stesso esercizio nello stesso giorno diventano un solo esercizio con le sue serie."
+            "value" : "Con il Pro ogni serie può avere ripetizioni e peso diversi. Tocca la matita di un esercizio: ogni riga ha numero di serie, ripetizioni e peso; «Aggiungi serie» aggiunge una riga, il cestino la toglie. Durante l'allenamento vedi e senti ripetizioni e peso della serie successiva."
           }
         }
       }

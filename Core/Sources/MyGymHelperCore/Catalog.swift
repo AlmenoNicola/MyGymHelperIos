@@ -202,6 +202,30 @@ public enum CatalogFilter {
     public static func bodyweightOnly(_ list: [CatalogExercise], on: Bool) -> [CatalogExercise] {
         on ? list.filter(isBodyweight) : list
     }
+
+    /// Pillole "Attrezzo" (piano Pro, 30 novembre 2026), nell'ordine in cui si mostrano: gli stessi attrezzi di
+    /// HomeEquipment.choices (il corpo libero ha la sua pillola a parte).
+    public static var equipmentChoices: [String] { HomeEquipment.choices }
+
+    /// Filtro "Attrezzo" a scelta multipla: nessuna pillola scelta = tutti; altrimenti gli esercizi con uno degli attrezzi scelti.
+    public static func byEquipment(_ list: [CatalogExercise], selected: Set<String>) -> [CatalogExercise] {
+        if selected.isEmpty { return list }
+        let wanted = Set(selected.map { $0.lowercased() })
+        return list.filter { wanted.contains($0.equipment.lowercased()) }
+    }
+
+    /// "Cerca esercizio o muscolo" (30 novembre 2026): vero se il testo e' nel nome dell'esercizio, nel nome di uno dei
+    /// suoi muscoli principali o della zona di quei muscoli (`muscleName` e `regionName` = nomi nella lingua del
+    /// telefono). Maiuscole/minuscole indifferenti; testo vuoto = tutti.
+    public static func matchesSearch(_ exercise: CatalogExercise, query: String, muscleName: (MuscleGroup) -> String,
+                                     regionName: (BodyRegion) -> String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if q.isEmpty { return true }
+        if exercise.name.localizedCaseInsensitiveContains(q) { return true }
+        return exercise.primary.contains { m in
+            muscleName(m).localizedCaseInsensitiveContains(q) || regionName(m.region).localizedCaseInsensitiveContains(q)
+        }
+    }
 }
 
 /// Collega il nome di un esercizio di una scheda a un esercizio del catalogo (somiglianza tra parole).

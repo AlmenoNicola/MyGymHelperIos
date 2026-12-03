@@ -3,19 +3,33 @@ import Foundation
 // MARK: - Schede pronte e scheda consigliata del mese (uguale su Android: Presets.kt)
 
 /// Esercizio di una scheda pronta. `weightKg` = 0 per le schede fisse (il peso lo sceglie l'utente).
+/// `timed` = esercizio a tempo (19 novembre 2026): `reps` sono i secondi di tenuta di ogni serie.
 public struct PresetItem: Equatable, Hashable, Sendable, Codable {
     public var exerciseID: String
     public var sets: Int
     public var reps: Int
     public var restSeconds: Int
     public var weightKg: Double
+    public var timed: Bool
 
-    public init(_ exerciseID: String, sets: Int, reps: Int, restSeconds: Int, weightKg: Double = 0) {
+    public init(_ exerciseID: String, sets: Int, reps: Int, restSeconds: Int, weightKg: Double = 0, timed: Bool = false) {
         self.exerciseID = exerciseID; self.sets = sets; self.reps = reps; self.restSeconds = restSeconds; self.weightKg = weightKg
+        self.timed = timed
+    }
+
+    /// Dati salvati prima degli esercizi a tempo: senza "timed" (= a ripetizioni).
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        exerciseID = try c.decode(String.self, forKey: .exerciseID)
+        sets = try c.decode(Int.self, forKey: .sets)
+        reps = try c.decode(Int.self, forKey: .reps)
+        restSeconds = try c.decode(Int.self, forKey: .restSeconds)
+        weightKg = try c.decodeIfPresent(Double.self, forKey: .weightKg) ?? 0
+        timed = try c.decodeIfPresent(Bool.self, forKey: .timed) ?? false
     }
 
     public var parameters: WorkoutParameters {
-        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg).clamped()
+        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg, timed: timed).clamped()
     }
     public func workoutItem() -> WorkoutItem { WorkoutItem(exerciseID: exerciseID).with(parameters) }
 }
@@ -182,14 +196,14 @@ public enum PresetPlans {
         ]),
         PresetDay(titleKey: "presets.day.stretching", items: [
             PresetItem("fedb-Cat_Stretch", sets: 2, reps: 8, restSeconds: 15),
-            PresetItem("fedb-Childs_Pose", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Seated_Floor_Hamstring_Stretch", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Kneeling_Hip_Flexor", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-On_Your_Side_Quad_Stretch", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Behind_Head_Chest_Stretch", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Shoulder_Stretch", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Calf_Stretch_Hands_Against_Wall", sets: 2, reps: 1, restSeconds: 15),
-            PresetItem("fedb-Spinal_Stretch", sets: 2, reps: 1, restSeconds: 15)
+            PresetItem("fedb-Childs_Pose", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Seated_Floor_Hamstring_Stretch", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Kneeling_Hip_Flexor", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-On_Your_Side_Quad_Stretch", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Behind_Head_Chest_Stretch", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Shoulder_Stretch", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Calf_Stretch_Hands_Against_Wall", sets: 2, reps: 30, restSeconds: 15, timed: true),
+            PresetItem("fedb-Spinal_Stretch", sets: 2, reps: 30, restSeconds: 15, timed: true)
         ])
     ])
 

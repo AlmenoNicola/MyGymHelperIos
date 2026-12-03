@@ -16,6 +16,8 @@ public struct WorkoutItem: Codable, Equatable, Identifiable, Sendable {
     public var kcal: Double
     /// Asse del movimento scelto dall'utente per la riga; nil = quello del catalogo (MovementRules.forItem).
     public var movement: MovementAxis?
+    /// Esercizio a tempo (19 novembre 2026): `reps` e `perSet` sono secondi di tenuta (vedi WorkoutParameters.timed).
+    public var timed: Bool
 
     /// Parametri di partenza di un esercizio nuovo (poi precompilati da scheda e ultima sessione).
     public static let defaultParameters = WorkoutParameters(sets: 3, reps: 10, restSeconds: 90, weightKg: 0)
@@ -23,10 +25,21 @@ public struct WorkoutItem: Codable, Equatable, Identifiable, Sendable {
     public init(id: UUID = UUID(), exerciseID: String, sets: Int = WorkoutItem.defaultParameters.sets,
                 reps: Int = WorkoutItem.defaultParameters.reps, restSeconds: Int = WorkoutItem.defaultParameters.restSeconds,
                 weightKg: Double = WorkoutItem.defaultParameters.weightKg, done: Bool = false, perSet: [SetTarget] = [],
-                kcal: Double = 0, movement: MovementAxis? = nil) {
+                kcal: Double = 0, movement: MovementAxis? = nil, timed: Bool = false) {
         self.id = id; self.exerciseID = exerciseID; self.sets = sets; self.reps = reps
         self.restSeconds = restSeconds; self.weightKg = weightKg; self.done = done; self.perSet = perSet; self.kcal = kcal
-        self.movement = movement
+        self.movement = movement; self.timed = timed
+    }
+
+    /// Parametri di partenza per `exercise`: a tempo (3 x 30 s) per plank e simili (TimedRules), altrimenti `defaultParameters`.
+    public static func defaultFor(_ exercise: CatalogExercise?) -> WorkoutParameters {
+        if let exercise, TimedRules.isTimedByDefault(exercise) { return WorkoutParameters.defaultTimed }
+        return defaultParameters
+    }
+
+    /// Riga nuova per `exercise` con i parametri di partenza giusti (a tempo o a ripetizioni).
+    public static func newFor(_ exercise: CatalogExercise) -> WorkoutItem {
+        WorkoutItem(exerciseID: exercise.id).with(defaultFor(exercise))
     }
 
     /// Lettura dei dati salvati: gli elenchi salvati prima delle serie diverse non hanno "perSet" (e prima delle calorie "kcal").
@@ -44,17 +57,19 @@ public struct WorkoutItem: Codable, Equatable, Identifiable, Sendable {
         kcal = try c.decodeIfPresent(Double.self, forKey: .kcal) ?? 0
         // Elenchi salvati prima dell'asse del movimento: quello del catalogo
         movement = try c.decodeIfPresent(MovementAxis.self, forKey: .movement)
+        // Elenchi salvati prima degli esercizi a tempo: a ripetizioni
+        timed = try c.decodeIfPresent(Bool.self, forKey: .timed) ?? false
     }
 
     public var parameters: WorkoutParameters {
-        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg, perSet: perSet)
+        WorkoutParameters(sets: sets, reps: reps, restSeconds: restSeconds, weightKg: weightKg, perSet: perSet, timed: timed)
     }
 
     public func with(_ p: WorkoutParameters) -> WorkoutItem {
         let c = p.clamped()
         var copy = self
         copy.sets = c.sets; copy.reps = c.reps; copy.restSeconds = c.restSeconds; copy.weightKg = c.weightKg
-        copy.perSet = c.perSet
+        copy.perSet = c.perSet; copy.timed = c.timed
         return copy
     }
 

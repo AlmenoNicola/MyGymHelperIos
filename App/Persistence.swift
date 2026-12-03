@@ -17,10 +17,14 @@ final class WorkoutSessionRecord {
     var exerciseID: String = ""
     var exerciseName: String = ""
     var weightKg: Double = 0
+    /// Esercizio a tempo (19 novembre 2026): ripetizioni previste e fatte delle serie sono secondi di tenuta.
+    /// Campo nuovo con valore di default: migrazione leggera, le sessioni di prima restano a ripetizioni.
+    var timed: Bool = false
     @Relationship(deleteRule: .cascade, inverse: \SetLogRecord.session) var sets: [SetLogRecord] = []
 
     init(startedAt: Date, endedAt: Date?, limb: String, plannedSets: Int, plannedReps: Int, restSeconds: Int,
-         exerciseID: String = "", exerciseName: String = "", weightKg: Double = 0) {
+         exerciseID: String = "", exerciseName: String = "", weightKg: Double = 0, timed: Bool = false) {
+        self.timed = timed
         self.exerciseID = exerciseID
         self.exerciseName = exerciseName
         self.weightKg = weightKg

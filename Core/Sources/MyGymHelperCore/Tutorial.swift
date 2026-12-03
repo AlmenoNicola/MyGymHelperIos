@@ -58,12 +58,14 @@ public enum TutorialTarget {
     public static let infoSuggest = "info.suggest"
     /// Voce "Voce e musica" delle Impostazioni (avvisi, voce, musica).
     public static let infoAudio = "info.audio"
+    /// Voce "Promemoria" delle Impostazioni (giorni e orari degli allenamenti, 30 novembre 2026).
+    public static let infoReminders = "info.reminders"
 }
 
 public enum TutorialGuide {
     /// Versione del tutorial: aumentarla a ogni aggiornamento dei passi. Viene salvata quando l'utente lo
     /// completa o lo salta; il tutorial parte da solo solo se non e' mai stato visto (valore salvato 0).
-    public static let version = 32  // 2: "Aggiungi esercizio" e "Schede pronte"; 3: scelta del tema grafico;
+    public static let version = 37  // 2: "Aggiungi esercizio" e "Schede pronte"; 3: scelta del tema grafico;
                                     // 4: passi della Nutrizione nascosti mentre la scheda e' disattivata;
                                     // 5: i Piani passano dalla barra delle schede all'Area personale;
                                     // 6: "Suggerisci una funzione" (ultima voce dell'Area personale);
@@ -93,6 +95,13 @@ public enum TutorialGuide {
                                     // 30: asse del movimento (su/giù o sinistra/destra) nel passo "session"; tolto Apple Salute/Health Connect da "infoTab"
                                     // 31: Esercizi: tolta la sezione "Le mie schede", "Cerca esercizio" sotto la figura (passo "exercisesTab")
                                     // 32: avanti/indietro nel passo session, Esercizio successivo acceso di default, Consiglio per oggi con peso di partenza, alternativo anche in modifica, scheda a mano dal catalogo, anello pilates
+                                    // 33: testi più corti, fumetto scorrevole con i pulsanti sempre visibili; nel passo "strap" l'avviso di tenere l'app aperta
+                                    // 34: passo "presets": card "Crea una scheda" con "Su misura" e "Da lista di esercizi"
+                                    // 35: esercizi a tempo, "Ferma musica" e ripresa dopo un'interruzione nel passo "session"; catalogo e
+                                    //     "Cambia esercizio" nell'editor delle schede, "Modifica esercizi" delle schede su misura (passo "presets")
+                                    // 36: "Correggi serie" in pausa (Pro) nel passo "session"; zone, "Cerca esercizio o muscolo" e pillole
+                                    //     "Attrezzo" (Pro) nel passo "exercisesTab"
+                                    // 37: nuovo passo "reminders" (Impostazioni > Promemoria) dopo "cues"
 
     /// Tutti i passi, compresi quelli delle funzioni disattivate.
     public static let allSteps: [TutorialStep] = [
@@ -121,6 +130,7 @@ public enum TutorialGuide {
         TutorialStep("appearance", tab: .info, target: TutorialTarget.infoAppearance),
         TutorialStep("replay", tab: .info, target: TutorialTarget.infoTutorial),
         TutorialStep("cues", tab: .info, target: TutorialTarget.infoAudio),
+        TutorialStep("reminders", tab: .info, target: TutorialTarget.infoReminders),
         TutorialStep("suggest", tab: .info, target: TutorialTarget.infoSuggest),
         TutorialStep("done", art: .done)
     ]

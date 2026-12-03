@@ -26,10 +26,14 @@ public enum CalorieEstimator {
     }
 
     /// Calorie di un esercizio: serie fatte, pausa tra le serie, tipo di esercizio e peso corporeo (nil o ≤ 0: 70 kg).
-    public static func exerciseKcal(sets: [SetRecord], restSeconds: Int, isCompound: Bool, bodyWeightKg: Double?) -> Double {
+    /// `timed` = esercizio a tempo: il lavoro e' il tempo di tenuta (i "doneReps" sono secondi, 19 novembre 2026).
+    public static func exerciseKcal(sets: [SetRecord], restSeconds: Int, isCompound: Bool, bodyWeightKg: Double?,
+                                    timed: Bool = false) -> Double {
         let done = sets.filter { $0.doneReps > 0 }
         if done.isEmpty { return 0 }
-        let work = done.reduce(0.0) { $0 + activeSeconds(doneReps: $1.doneReps, durationSeconds: $1.durationSeconds) }
+        let work = timed
+            ? done.reduce(0.0) { $0 + Double($1.doneReps) }
+            : done.reduce(0.0) { $0 + activeSeconds(doneReps: $1.doneReps, durationSeconds: $1.durationSeconds) }
         let rest = Double(done.count - 1) * Double(max(restSeconds, 0))
         let weight = bodyWeightKg.flatMap { $0 > 0 ? $0 : nil } ?? defaultBodyWeightKg
         return met(isCompound: isCompound) * weight * (work + rest) / 3600

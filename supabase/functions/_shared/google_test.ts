@@ -22,7 +22,8 @@ Deno.test("attivo, prova e ambiente di test", () => {
   assertEquals([e.tier, e.status, e.inTrial, e.userId, e.environment], ["full", "trial", true, USER, "sandbox"]);
   const later = mapSubscription(purchase("SUBSCRIPTION_STATE_ACTIVE", { offer: "free-trial", start: "2026-09-01T00:00:00Z" }), NOW);
   assertEquals([later.status, later.inTrial, later.environment], ["active", false, "production"]);
-  assertEquals(mapSubscription(purchase("SUBSCRIPTION_STATE_ACTIVE", { product: "mygymhelper_mid" }), NOW).tier, "mid");
+  // Il vecchio prodotto Mid non esiste piu': non da' nessun piano.
+  assertEquals(mapSubscription(purchase("SUBSCRIPTION_STATE_ACTIVE", { product: "mygymhelper_mid" }), NOW).tier, "free");
 });
 
 Deno.test("annullato: accesso fino alla scadenza", () => {

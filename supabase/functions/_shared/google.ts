@@ -86,7 +86,7 @@ export type SubscriptionPurchaseV2 = {
 };
 
 export type Entitlement = {
-  tier: "free" | "mid" | "full";
+  tier: "free" | "full";   // "full" = abbonamento Pro
   status: "active" | "trial" | "grace" | "expired" | "revoked";
   inTrial: boolean;
   productId: string | null;
@@ -97,9 +97,9 @@ export type Entitlement = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-export function tierForProduct(productId: string | undefined | null): "free" | "mid" | "full" {
+// Un solo abbonamento a pagamento: Pro (prodotto mygymhelper_full). Il piano Mid e' stato tolto il 4 novembre 2026.
+export function tierForProduct(productId: string | undefined | null): "free" | "full" {
   if (productId === "mygymhelper_full") return "full";
-  if (productId === "mygymhelper_mid") return "mid";
   return "free";
 }
 

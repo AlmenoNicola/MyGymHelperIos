@@ -1522,3 +1522,522 @@ riga apre il dettaglio. Nessuna stringa nuova, tutorial e Core invariati. **Non 
   toccandone una la voce è collegata.
 - Stringhe nuove/sostituite come da prompt; tutorial versione 32.
 - **Non compilato e test non eseguiti** (nessun Xcode/Swift qui); controllata solo la sintassi.
+## 4 novembre 2026 – Controllo dei punti "da debug" prima del primo .aab
+- Android, tutti spenti nella versione di rilascio: piano simulato e scheda "Test" (`BuildConfig.DEBUG || TEST_TOOLS`),
+  cronologia finta (idem), avviso "Supabase non collegato" (solo DEBUG), etichetta " debug" nei rapporti d'errore.
+  `TEST_TOOLS`, `SPOTIFY_INTEGRATION`, `MUSCLEWIKI_CATALOG` = false.
+- `proguard-rules.pro`: nella release R8 toglie `Log.d/v/i` (restano avvisi ed errori).
+- iOS: gli stessi punti sono sotto `#if DEBUG` o `AppFlags.testTools` (false).
+- Attenzione: le modifiche iOS del 3 novembre sono state fatte nella copia Windows (App/, Core/, Support/Info.plist):
+  vanno riportate nella copia sul Mac (~/Documents/Repos/MyGymHelper/MyGymHelperIos).
+
+## 4 novembre 2026 – Accesso con Google nella versione release
+- Errore "No credentials available" con l'APK release: manca il client OAuth **Android** per l'impronta SHA-1 della
+  chiave di caricamento (in Google Cloud servono tre client Android con pacchetto `app.mygymhelper`: debug, chiave di
+  caricamento, chiave di firma di Play; più il client Web già usato da Supabase).
+- `AccountService.signInWithGoogle`: se la finestra rapida non trova account (`NoCredentialException`) riprova con
+  `GetSignInWithGoogleOption` (pulsante "Accedi con Google", permette di aggiungere un account). Il primo accesso
+  crea l'account (registrazione). Solo Android (su iOS l'accesso Google usa un altro flusso). **Non compilato.**
+
+## 4 novembre 2026 – Filtro "Cerca esercizio" e avvisi in Area personale
+- Ricerca testuale "Cerca esercizio" spostata dentro il riquadro dei filtri, come primo filtro (lente e X per svuotare),
+  in Esercizi, Aggiungi esercizio ed Esercizio alternativo. Android: `ExerciseSearchField` (Exercises.kt). Nuova stringa
+  `ex.searchClear`.
+- Avvisi (voce, suono, vibrazione, "Prova avvisi") tolti dalla scheda Allenamento (niente collegamento rimasto) e messi in
+  cima alla schermata "Voce e musica" (Area personale). Android: `CueSettingsCard` tolta da Workout.kt, riquadro in Audio.kt.
+- Tutorial versione 15 (vedi TUTORIAL.md). Core Kotlin: `TutorialTarget.INFO_AUDIO`, passo "cues" dopo "appearance", test.
+- Da ora: modifiche Android su questo PC, modifiche iOS direttamente sul Mac (copia ~/Documents/Repos/MyGymHelper/MyGymHelperIos).
+  La copia iOS su questo PC (App/, Core/) **non** è stata aggiornata, tranne `App/Localizable.xcstrings`, che serve a
+  generare le stringhe Android: le stesse chiavi vanno messe anche nel Mac.
+- **Non compilato né testato** su Android; iOS da fare sul Mac.
+
+## 4 novembre 2026 – Tolto il piano Mid: restano Free e abbonamento Pro
+- Deciso: un solo abbonamento a pagamento, mostrato come **"Pro" / "abbonamento Pro"**, con tutte le funzioni di Mid e
+  Full; prezzi del vecchio Full (9,99 €/mese, 99,99 €/anno, 7 giorni di prova). I nomi interni restano `FULL`/`.full`,
+  prodotto Play `mygymhelper_full`, prodotti App Store `app.mygymhelper.full.*`, valore `'full'` nel database.
+- Core Kotlin: `SubscriptionTier { FREE, FULL }`, tutte le funzioni non Free sono FULL; `SubscriptionTier.fromStoredLevel`
+  legge i livelli salvati sul telefono (vecchi 1 Mid e 2 Full diventano Pro). Test aggiornati.
+- Android: `PlayProducts` senza Mid; confronto dei piani a due colonne; piano simulato di debug Free/Pro (1 = Pro);
+  `AccountService` legge `'mid'` come Pro. Testi `tier.full` = "Pro", tolta `tier.mid`, aggiornati i testi "solo con…".
+- Supabase: migrazione `20261104000000_remove_mid.sql` (le righe `'mid'` diventano `'full'`, controlli solo free/full,
+  `grant_free_license` accetta `'full'` o `'pro'`); funzioni `google.ts`, `apple-notifications` senza Mid; test aggiornato.
+  Da pubblicare: `supabase db push` e `supabase functions deploy google-play-notifications` e
+  `supabase functions deploy apple-notifications`.
+- Play Console: un solo abbonamento `mygymhelper_full` con nome "MyGymHelper Pro"; se `mygymhelper_mid` esiste, disattivarlo.
+- Store: aggiornati STORE_TEXTS_PLAY.md, ANDROID.md, PLAY_QUESTIONARI.md, BACKEND.md. STORE_TEXTS.md (App Store) da fare sul Mac.
+- **Non compilato né testato** (Android, test Kotlin e Deno). iOS da fare sul Mac.
+
+## 4 novembre 2026 – "Crea la tua scheda": scheda su misura da altezza, peso, sesso e obiettivo (Android; iOS da portare, solo piano Pro)
+
+In Schede pronte, sopra la consigliata del mese, la card **Crea la tua scheda** apre un modulo con: sesso, età (18-100),
+altezza (120-230 cm), peso (30-250 kg), obiettivo (dimagrire / mantenere / massa muscolare, con l'obiettivo consigliato dal
+BMI), esperienza (principiante / intermedio / avanzato), allenamenti a settimana (3 o 4) e luogo (palestra / casa con gli
+attrezzi segnati / corpo libero). Valori di partenza dal profilo salvato; i dati del corpo aggiornano anche il profilo.
+Si possono creare più schede (massimo 20), rinominarle, rifarle con dati nuovi ("Cambia i dati") ed eliminarle; si usano
+come le altre schede pronte (un allenamento diventa un elenco "Nome scheda · Giorno").
+
+Nessuna API esterna: la scheda si calcola sul telefono con regole fisse (i dati sulla salute non escono dal telefono) e si
+salva in `AppData.customPlans` (JSON "customPlans"), quindi solo con il consenso ai dati sulla salute.
+
+Regole (`CustomPlanGenerator` in `android/core/.../CustomPlans.kt`):
+- divisione: 4 allenamenti → Upper/Lower A e B; 3 allenamenti principiante → total body A/B/C; 3 intermedio/avanzato → Push/Pull/Legs;
+- esercizi per allenamento: 5 principiante, 6 intermedio, 7 avanzato (più il finale pliometrico nel dimagrimento);
+- esercizi scelti dal catalogo per muscolo principale, fattibili nel luogo, adatti al livello (principiante: solo livello
+  beginner), niente olympic/strongman; alla prima comparsa del muscolo prima i multiarticolari (addominali: prima esercizi a
+  ripetizioni, il plank dopo), poi gli esercizi base `seed-`, poi hash stabile FNV-1a di id+seed; mai lo stesso esercizio
+  due volte nella scheda (se non ce ne sono altri si ripete, mai nello stesso giorno);
+- serie×ripetizioni, pausa: massa multiart. 3×10 90" / 4×8 120" / 4×6 150" (princ./interm./avanz.), complementari 3×12 60" /
+  3×10 75" / 4×10 75"; mantenimento multiart. 3×10 90" (avanzato 4×8 90"), complementari 3×12 60"; dimagrimento multiart.
+  3×12 60" (avanzato 4×12 60"), complementari 3×15 45"; addominali 3×15 45" (dimagrimento 3×20 30"); polpacci 4×15 60";
+- dimagrimento: in fondo a ogni allenamento un esercizio pliometrico 3×15 30";
+- basso impatto (BMI ≥ 30 o età ≥ 65): niente pliometria; dai 50 anni almeno 10 ripetizioni e +30" sui multiarticolari;
+  dai 65 anni massimo 3 serie;
+- note sopra la scheda: dati inseriti, BMI, fabbisogno indicativo (Mifflin-St Jeor, attività leggera con 3 allenamenti,
+  moderata con 4), regole speciali, avvertenza (non sostituisce personal trainer o medico; il peso lo sceglie l'utente).
+- il sesso conta per il fabbisogno indicativo; le regole dell'allenamento sono uguali per uomini e donne.
+
+File Android: `core/.../CustomPlans.kt` (nuovo), `Store.kt` (AppData.customPlans), `Basics.kt` (Feature.CUSTOM_PLANS, Pro),
+`Tutorial.kt` (VERSION 16), test `core/src/test/.../CustomPlansTests.kt` (nuovo); app `ui/screens/CustomPlans.kt` (nuovo),
+`Presets.kt`, `Navigation.kt` (Screen.CustomPlanEditor), `Paywall.kt` (riga compare.customPlans), `data/AppStore.kt`
+(save/rename/deleteCustomPlan), `tools/android_strings.json` (stringhe custom.*, compare.customPlans, tutorial.presets.body).
+Test del Core eseguiti (compilazione con kotlinc 2.1 fuori da Gradle): 163 test passati, esclusi RepCounterTests e
+CalibrationTests (usano org.junit.Assert, non disponibile nell'ambiente di prova). L'app Android (Compose) NON è stata
+compilata: va compilata in Android Studio.
+
+## 4 novembre 2026 – Scheda Profilo e "Area personale" rinominata "Impostazioni" (Android; iOS da portare)
+
+Barra delle schede: Allenamento · Esercizi · **Profilo** (nuova) · **Impostazioni** (ex Area personale, icona ingranaggio;
+dentro non cambia nulla, la foto profilo resta nell'intestazione). Testi rinominati anche nei documenti legali (in-app,
+`legal/` e `site/`: solo il nome della sezione) – il sito va ripubblicato su GitHub Pages quando si vuole.
+
+Scheda Profilo (`ui/screens/Profile.kt`; regole nel Core `ProfileStats.kt`), solo con il consenso ai dati sulla salute:
+- **I tuoi dati**: sesso, età, altezza, peso (salvati nel profilo, gli stessi usati da "Crea la tua scheda", che li
+  precompila e li aggiorna) e **avatar**: la sagoma della figura deformata con sesso, altezza (140-210 cm, scala su 175) e
+  BMI (16-40; spalle, vita e fianchi diversi tra maschio e femmina), piedi sempre in basso (`AvatarFigure`).
+- **Muscoli allenati**: periodo Giorno / Settimana / Mese / Anno / Totale (calendario: oggi, settimana da lunedì, mese,
+  anno in corso; totale dal primo dato). Ogni serie svolta vale 1 per i muscoli principali dell'esercizio e 0,5 per i
+  secondari; percentuale sul totale; figure fronte e retro colorate in base all'uso (`MuscleHeatFigure`) ed elenco con le
+  percentuali; tocco su un muscolo per leggerla. Free: solo "Giorno"; gli altri periodi con l'abbonamento Pro.
+- **Andamento** (solo Pro, `Feature.PROFILE_STATS`): totali (allenamenti = giorni con almeno una serie, serie, ripetizioni,
+  kg sollevati) e grafici a colonne di allenamenti, serie, volume (kg × ripetizioni) e ripetizioni, più la linea del peso
+  corporeo. Colonne: 6 fasce di 4 ore (giorno), 7 giorni, giorni del mese, 12 mesi, mesi o anni (totale, oltre 24 mesi).
+  Tocco su una colonna: valore e data; senza tocco il totale (per il peso la variazione).
+- **Pesate**: nuovo `AppData.weightLog` (JSON "weightLog"); ogni cambio di peso nel Profilo (e in "Crea la tua scheda" o
+  Nutrizione) salva la pesata di oggi (`AppStore.setWeight`, una al giorno, massimo 3660). Si cancellano con i dati sulla
+  salute. Restano solo sul telefono (non serve cambiare l'informativa: sono già "misure" salvate sul telefono, ma valuta se
+  citare lo storico del peso).
+- Nessuna lettura da Health Connect / Apple Salute nel Profilo (scelta del 4 novembre 2026: solo inserimento a mano).
+- Piani: riga `compare.profileStats` (Free no, Pro sì). Tutorial versione 17: passi profileTab, profileMuscles, profileCharts.
+
+File Android: core `ProfileStats.kt` (nuovo), `Store.kt` (weightLog), `Basics.kt` (Feature.PROFILE_STATS), `Tutorial.kt`;
+test `ProfileStatsTests.kt` (nuovo) e `TutorialTests.kt`; app `ui/screens/Profile.kt` (nuovo), `ui/Navigation.kt` (Tab.PROFILE,
+Screen.Profile, icona Impostazioni), `ui/MuscleFigure.kt` (MuscleHeatFigure), `ui/Tutorial.kt`, `data/AppStore.kt` (setWeight),
+`ui/screens/CustomPlans.kt`, `Nutrition.kt`, `Paywall.kt`, `tools/android_strings.json` (stringhe nuove e rinominate) e
+strings.xml rigenerati; documenti legali in `app/src/main/assets/legal/`. Comandi per iOS: `docs/COMANDI_IOS_PROFILO.md`.
+Test del Core eseguiti fuori da Gradle (kotlinc 2.0 con sostituti minimi di JUnit/kotlin.test): 189 test passati, compresi
+i nuovi. L'app Android (Compose) NON è stata compilata: va compilata in Android Studio. iOS non toccato.
+
+## 6 novembre 2026 – Calorie bruciate per esercizio e totale dell'allenamento (Android; iOS da portare, tutti i piani)
+
+- **Calcolo** nel Core (`android/core/.../Calories.kt`, `CalorieEstimator`; test `CaloriesTests.kt`): metodo MET,
+  kcal = MET × peso corporeo × ore. Contano **solo le serie fatte** (almeno una ripetizione): durata misurata di ogni
+  serie (tra 1,5 e 8 s a ripetizione; 3 s a ripetizione se non misurata) più le pause tra le serie fatte (la pausa dopo
+  l'ultima serie fatta non conta). MET 6,0 per gli esercizi multiarticolari, 3,5 per isolamento e conteggio libero.
+- **Peso corporeo**: ultima pesata del Profilo (`weightLog`), altrimenti `profile.weightKg`; se manca si usano 70 kg e
+  l'app lo dice ("Inseriscilo nel Profilo").
+- **Dati**: nuovo campo `WorkoutItem.kcal` (JSON "kcal" negli elenchi, assente nei dati vecchi = 0). A fine esercizio
+  `AppStore.setItemDone(listId, itemId, kcal)`: rifacendo l'esercizio il valore si sostituisce; "Reset" lo azzera.
+- **Schermate** (`ui/screens/Workout.kt`): sotto ogni esercizio fatto dell'elenco "≈ N kcal"; nel riepilogo della
+  sessione "Calorie bruciate (stima)"; in fondo all'elenco (dopo Reset) il riquadro `CaloriesTotalCard` con il totale
+  ("finora" finché mancano esercizi) e l'avviso che è una stima e non sostituisce medici, nutrizionisti o personal
+  trainer; lo stesso riquadro compare nel riepilogo quando si finisce l'ultimo esercizio dell'elenco.
+- Stringhe nuove `calories.*` in `App/Localizable.xcstrings` (strings.xml rigenerati); tutorial versione 18 (testi dei
+  passi "list" e "session").
+- Verifica: Core Kotlin compilato con kotlinc e test `CaloriesTests`, `TutorialTests`, `WorkoutListTests` superati;
+  **la parte Compose (app) non è stata compilata**: da provare in Android Studio. iOS non ancora fatto.
+
+## 6 novembre 2026 – "Cerca" in Elenchi e zona Glutei (Android; iOS da portare, tutti i piani)
+
+- **Zona Glutei**: nuova `BodyRegion.GLUTES` ("glutes", subito dopo Gambe) nel Core (`Catalog.kt`). Il muscolo
+  `GLUTES` non è più nella zona Gambe (Gambe = quadricipiti, femorali, polpacci). `MuscleGroup.isLowerBody` resta vero
+  per i glutei (telefono sulla coscia, incrementi di peso da gambe). Compare in automatico ovunque si usano le zone:
+  filtri rapidi per zona in Esercizi, Aggiungi esercizio e alternativa, ed elenco pronto "Glutei" in Elenchi.
+- **Ricerca in Elenchi**: campo "Cerca negli elenchi o negli esercizi" in cima alla schermata (`ListSearchField` in
+  `ui/screens/Exercises.kt`). Logica nel Core (`ListSearch.match` in `WorkoutLists.kt`): se il nome dell'elenco contiene
+  il testo si vede tutto l'elenco, altrimenti solo gli esercizi il cui nome lo contiene; nessuna corrispondenza = elenco
+  nascosto. Vale per elenchi pronti e "I miei elenchi"; durante la ricerca le sezioni vuote e "+ Nuovo elenco" si nascondono,
+  se non c'è nulla compare "Nessun elenco o esercizio trovato.". Aprendo un elenco trovato si vedono solo gli esercizi trovati.
+- Stringhe nuove `region.glutes`, `lists.search`, `lists.none` in `App/Localizable.xcstrings` (strings.xml rigenerati);
+  tutorial versione 19 (testo del passo "exercisesLinks").
+- Test: `FeatureTests.regions` (glutei fuori da Gambe, ancora parte bassa), `WorkoutListTests.listSearch*`.
+
+## 6 novembre 2026 – Testi più piccoli del 20% e schede da 2 allenamenti a settimana (Android; iOS da portare)
+
+- **Testi −20% in tutta l'app**: in `MyGymTheme` (`ui/Theme.kt`) `LocalDensity` ha `fontScale` × `APP_TEXT_SCALE` (0,8),
+  sopra la dimensione del carattere scelta nel telefono: si riducono tutti i testi in `sp` (anche nei dialoghi), non le
+  misure in `dp`. Esclusi i numeri grandi della sessione (contatore delle ripetizioni e timer della pausa, 88 sp), che usano
+  `88.sp.unscaled()` e restano grandi come prima. Su iOS: `AppTextScale` (vedi prompt per il Mac).
+- **2 allenamenti a settimana in "Crea la tua scheda"**: scelta 2 / 3 / 4. `CustomPlanInput.clamped()` tiene i valori tra
+  2 e 4 (prima 3 o 4). Con 2 allenamenti la divisione è total body A e B per ogni livello di esperienza (`TWO_A`: quadricipiti,
+  petto, dorsali, femorali, addominali, spalle, bicipiti; `TWO_B`: glutei, dorsali, petto, quadricipiti, addominali,
+  tricipiti, polpacci; se ne prendono 5/6/7 secondo l'esperienza). Calorie indicative: attività leggera come con 3.
+- **Nuova scheda pronta "Full body in 2 allenamenti"** (`two-day-full-body`, Principiante, Pro) in `preset_plans.py`
+  (rigenerati Presets.kt e Presets.swift), dopo "Principiante full body". Stringhe nuove `presets.twoDay` e
+  `presets.twoDay.summary`. Le schede pronte ora sono da 2, 3 o 4 allenamenti; la consigliata del mese resta 3 o 4.
+- Tutorial versione 20 (testo del passo "presets").
+- Test: `CustomPlansTests.twoDaysIsFullBodyForEveryLevel`, `PresetsTests.everyPlanHasTwoToFourWorkoutsAWeek` (6 schede).
+  **Non compilato né testato** (Gradle non raggiungibile da qui): da compilare in Android Studio e lanciare `:core:test`.
+
+## 6 novembre 2026 – Elenchi in cima a Esercizi e distretti muscolari coinvolti (Android; iOS da portare, tutti i piani)
+
+- **Elenchi in cima alla scheda Esercizi** (`AllListsSection` in `ui/screens/Exercises.kt`), sopra i pulsanti Elenchi/Schede
+  (che restano): elenchi pronti per zona del corpo (come in Elenchi) e "I miei elenchi" (solo se piano e consenso lo
+  permettono; per il Free nessun invito qui, resta nella schermata Elenchi). Ogni elenco è una card **chiusa** all'avvio
+  dell'app (nome e numero di esercizi); un tocco la apre: riquadro "Distretti muscolari dell'elenco" (chiuso) e gli
+  esercizi, ognuno con miniatura dei muscoli, nome, serie/ripetizioni/peso/pausa (solo elenchi dell'utente) e riquadro
+  "Distretti muscolari coinvolti" (chiuso). Toccando l'esercizio si apre la sua scheda. Elenchi pronti lunghi: esercizi a
+  pagine da 40 ("Mostra altri"). Lo stato aperto/chiuso resta finché l'app è aperta (`ExercisesListsUiState`, `DistrictsUiState`).
+- **Distretti muscolari** (`MuscleDistrictsBox`, riusabile): aperto mostra zona per zona i muscoli principali e secondari
+  (stessa legenda della scheda dell'esercizio) e la figura fronte/retro con i muscoli evidenziati (solo i lati utili).
+  Logica nel Core: `MuscleDistricts.of(esercizi)` in `WorkoutLists.kt` → `MuscleDistrict(zona, principali, secondari)`;
+  un muscolo principale in almeno un esercizio conta come principale; zone nell'ordine di `BodyRegion`.
+- **Allenamento > "Esercizi caricati"**: aperto il riquadro, in cima "Distretti muscolari dell'elenco" (chiuso) e sotto ogni
+  esercizio il suo riquadro "Distretti muscolari coinvolti" (chiuso; il tocco non avvia l'esercizio).
+- Stringhe nuove `ex.districts`, `ex.listDistricts`, `ex.listEmpty`, `ex.listsHint`, `ex.expand`, `ex.collapse` in
+  `App/Localizable.xcstrings` (strings.xml rigenerati); tutorial versione 21 (testo del passo "exercisesTab").
+- Test: `WorkoutListTests.districtsOfOneExercise`, `WorkoutListTests.districtsOfListPreferPrimary`.
+- iOS: prompt per il Mac in `docs/PROMPT_MAC_2026-11-06_elenchi_e_distretti.md`.
+
+## 6 novembre 2026 – Tutte le schede in fondo ad Allenamento (Android; iOS da portare)
+
+- Annullata la modifica "schede unificate" della mattina (commit Android 3e7ee01): codice riportato a prima, senza commit.
+- In Allenamento la card "Schede pronte" è stata tolta; in fondo alla pagina, dopo "Conteggio libero" e "Storico",
+  c'è l'elenco di tutte le schede (`PlansListSection` in `ui/screens/Presets.kt`, usata anche da `PresetPlansScreen`):
+  le schede scritte a mano dall'utente (`UserPlanCards`, solo Pro e con consenso, si aprono nel dettaglio; si gestiscono
+  ancora da Esercizi > Schede), "Crea la tua scheda" e le schede create, la consigliata del mese e le schede pronte.
+- Etichette `PlanOriginBadge` / `PlanBadges`: "Fatta da te" sulle schede scritte dall'utente, "Creata dall'app" sulle schede
+  create e sulla consigliata del mese (anche nel dettaglio). Stringhe `plans.badge.user`, `plans.badge.app`; tutorial
+  versione 22 (testo del passo "presets", target sul titolo dell'elenco).
+- Non compilato né testato (nessun accesso a Gradle nella sessione).
+- iOS: prompt per il Mac in `docs/PROMPT_MAC_2026-11-06_schede_in_allenamento.md` (annulla anche la modifica della mattina).
+
+## 6 novembre 2026 – Versione 1.0.1 (2) per il test interno
+- `android/app/build.gradle.kts`: `versionCode = 2`, `versionName = "1.0.1"` (primo bundle caricato: 1.0 (1)).
+  A ogni nuovo caricamento su Play il `versionCode` va aumentato (scelta dell'utente: a mano).
+
+## 6 novembre 2026 – Esito di "Ripristina acquisti" (Android; iOS da portare sul Mac)
+- `BillingManager.restore()`: rilegge Google Play (`refreshNow()` ora restituisce false se Play non risponde) e il
+  piano dal server, poi mostra un messaggio nella finestra già usata per gli avvisi di Piani:
+  `android.plans.restored` (piano Pro attivo), `android.plans.restoreNone` (nessun abbonamento),
+  `android.plans.restoreFailed` (Play o server non raggiungibili). Testi in `android/tools/android_strings.json`.
+- Tutorial: aggiunta una frase al passo `plans` (`tutorial.plans.body` in App/Localizable.xcstrings, strings.xml rigenerati).
+- **Non compilato né testato.** iOS: istruzioni da dare alla sessione sul Mac (SubscriptionManager.restore + PaywallView).
+
+## 6 novembre 2026 – Health Connect solo in scrittura, testi per lo store aggiornati (Android; iOS da verificare sul Mac)
+- Tolti i permessi Health Connect `READ_WEIGHT` e `READ_HEIGHT` (manifest e `HealthConnectService.permissions`): la
+  lettura serviva solo alla scheda Nutrizione, spenta. Resta `WRITE_EXERCISE`. Da rimettere se torna la Nutrizione.
+  Testo `android.health.note` aggiornato.
+- Informativa (`legal/privacy.*.md`, blocchi android e web): Health Connect solo in scrittura; data 6 novembre 2026.
+  `python tools/build_legal.py` rieseguito: **ricaricare su GitHub** `site/it/privacy.html` e `site/en/privacy.html`.
+- `docs/STORE_TEXTS_PLAY.md`: descrizioni riscritte (Free/Pro, Profilo, Crea la tua scheda, calorie, schede da 2-4
+  allenamenti, elenchi con zone). `docs/PLAY_QUESTIONARI.md`: solo `WRITE_EXERCISE`, dati del Profilo solo sul telefono.
+- **Non compilato.** Serve un nuovo bundle (versionCode 3) prima di inviare la dichiarazione Health Connect.
+
+## 6 novembre 2026 – "Crea la tua scheda" da 1 a 7 allenamenti a settimana (Android; iOS da portare sul Mac)
+- Scelte dell'utente: 1 = un solo total body ("Allenamento"); 5 = Parte alta, Parte bassa, Push, Pull, Gambe;
+  6 = Push/Pull/Gambe A e B; 7 = come 6 più il giorno "Stretching e mobilità" della scheda pronta "Corpo libero e
+  stretching" (recupero attivo). 2, 3 e 4 invariati. Principiante con 5-7 allenamenti: la scheda si crea comunque, con
+  l'avviso `custom.note.manyDays` (sotto il selettore e nelle note della scheda). Le schede pronte restano da 2, 3 o 4.
+- Core (`CustomPlans.kt`): `CustomPlanInput.MIN_DAYS`/`MAX_DAYS` (1-7) in `clamped()`; nuova lista `ONE`; `split` con i casi
+  1, 5, 6; in `generate` con 7 si aggiunge in fondo il giorno di stretching (solo esercizi presenti nel catalogo);
+  `CustomPlanNotes.manyDaysBeginner` e `isManyDaysBeginner()`; calorie: attività leggera 1-3, moderata 4-5, alta 6-7.
+- App: selettore 1…7 in `CustomPlanEditorScreen`; testi al singolare per 1 allenamento (`presets.perWeek.one`,
+  `custom.facts.one`). Nuove chiavi in `android/tools/android_strings.json`: `presets.day.upper/lower`,
+  `presets.day.pushA/pullA/legsA/pushB/pullB/legsB`, `presets.perWeek.one`, `custom.facts.one`, `custom.note.manyDays`;
+  strings.xml rigenerati con `tools/xcstrings_to_android.py`.
+- Tutorial versione 23 (testo del passo "presets").
+- Test: `CustomPlansTests` (clamped 1-7, 1/5/6/7 allenamenti, avviso principianti, calorie); corretto in `PresetsTests` il
+  conteggio delle schede Pro (6, era rimasto 5 dopo "Full body in 2 allenamenti").
+- **Compilato e testato solo il Core** (kotlinc 2.1.21 fuori da Gradle: CustomPlansTests, PresetsTests, TutorialTests, 29 ok).
+  Il modulo app (Compose) **non è stato compilato**: da compilare in Android Studio.
+- iOS: prompt per il Mac in `docs/PROMPT_MAC_2026-11-06_scheda_1-7_allenamenti.md`.
+
+## 6 novembre 2026 – Pagina Allenamento riorganizzata, Storico nel Profilo (Android; iOS da portare sul Mac)
+- Nessun elenco creato e piano Pro (`Feature.CUSTOM_PLANS`): in cima ad Allenamento, al posto della card dell'elenco vuota,
+  il pulsante "Crea la tua scheda" (`custom.create`, apre `Screen.CustomPlanEditor(null)`) e sotto "Aggiungi esercizio".
+  Nel Free resta la card di sempre.
+- "Cambia elenco" diventa "Seleziona scheda" (stessa chiave `workout.changeList`, stessa lista degli elenchi salvati).
+- "Aggiungi esercizio" non è più sotto la card: è dentro l'elenco selezionato, in fondo agli esercizi del riquadro
+  "Esercizi caricati" (visibile da aperto) o subito sotto il testo se l'elenco è vuoto (`AddExerciseButton` in `Workout.kt`).
+  Testo `workout.emptyList` aggiornato.
+- Tutte le schede (`PlansListSection`: Crea la tua scheda, fatte da te, consigliata del mese, pronte) sono in un riquadro
+  collassabile "Le tue schede" (nuova chiave `workout.yourPlans`) subito sotto l'elenco, chiuso all'avvio dell'app
+  (`WorkoutListUiState.plansExpanded`). Dentro non si ripete "Scegli la tua scheda di esercizi"
+  (`PlansListSection(showTitle = false)`; nella schermata delle Schede pronte il titolo resta).
+- Ordine della pagina: elenco (o Crea la tua scheda) → Le tue schede → Conteggio libero.
+- "Storico allenamenti" spostato in fondo al Profilo (anche senza consenso, sotto l'invito al consenso).
+- Tutorial versione 24: passi "history" e "planReview" spostati nel Profilo dopo "profileCharts"
+  (`TutorialTarget.PROFILE_HISTORY`, tolto `WORKOUT_HISTORY`); al passo "addExercise" il riquadro degli esercizi si apre da
+  solo. Testi: `tutorial.list.body`, `tutorial.addExercise.body`, `tutorial.presets.title/body` (anche in
+  `android/tools/android_strings.json`), `tutorial.history.body`. strings.xml rigenerati.
+- **Compilato e testato solo il Core** (kotlinc 2.1.21 fuori da Gradle: tutto `core/src/main` + TutorialTests, 6 ok).
+  Il modulo app (Compose) **non è stato compilato**: da compilare in Android Studio.
+- Copia dei file originali in `C:\PalestrApp\backup\2026-11-06_allenamento_schede`.
+- iOS: script per il Mac in `C:\PalestrApp\script per ios\2026110605.md`.
+
+## 6 novembre 2026 (sera) – Stato della pubblicazione su Google Play e prossimi passi
+- `versionCode = 3` (versionName 1.0.1): bundle con Health Connect solo in scrittura ed esito di "Ripristina acquisti".
+- Fatti: account Play verificato; test interno attivo (1.0.1 (2)); abbonamento unico `mygymhelper_full` ("MyGymHelper Pro",
+  9,99 €/99,99 € IVA inclusa, prova 7 giorni), Mid disattivato; tester delle licenze; acquisto, disdetta e ripristino
+  provati; Google Cloud Pub/Sub + account di servizio + segreti Supabase + notifiche in tempo reale collegati; scheda
+  dello store in compilazione; questionari "Contenuti dell'app" quasi completi (sicurezza dei dati compilata);
+  11 tester su 12 raccolti per il test chiuso.
+- **Da fare alla ripresa**, in ordine:
+  1. Creare l'account Gmail di revisione (`mygymhelper.review@gmail.com`), fare l'accesso una volta nell'app, poi
+     `select * from licensing.grant_free_license('mygymhelper.review@gmail.com', '2027-12-31', 'pro', 'revisione Google');`
+     e inserire le credenziali in Contenuti dell'app > Accesso all'app.
+  2. Generare e caricare il bundle 1.0.1 (3) nel test interno.
+  3. Contenuti dell'app > Health Connect (solo `WRITE_EXERCISE`, testo in docs/PLAY_QUESTIONARI.md) e dichiarazione
+     app di salute.
+  4. Screenshot: catture in `android/store/raw/it` (01-08), poi `python tools/store_screenshots.py`
+     (aggiornare le frasi 06 "2, 3 o 4 allenamenti" e 08 "Free o Pro").
+  5. Ricaricare su GitHub `site/it/privacy.html` e `site/en/privacy.html` (aggiornati il 6 novembre).
+  6. Test chiuso: elenco tester (12+), release 1.0.1 (3), invio in revisione, 14 giorni.
+  7. In sospeso: aggiornare il documento per avvocato e commercialista (solo piano Pro, stato di commerciante DSA).
+
+## 9 novembre 2026 — "Consigliati per te" in Allenamento
+
+- Android: tolto da Esercizi (`Exercises.kt`); ora in Allenamento > Aggiungi esercizio (`Workout.kt`, `RecommendedBox`,
+  parametro `top` di `ExerciseBrowser`, stato `recommendedOpen` in `ExerciseBrowseState`): riquadro chiuso sotto i filtri,
+  solo Pro (`Feature.FIXED_COACHING`), non in "Fai esercizio alternativo". Muscoli: quelli scelti sulla mappa, altrimenti
+  quelli dell'elenco (tutti se vuoto); esclusi gli esercizi già nell'elenco; rispetta attrezzi in casa e corpo libero;
+  tocco = editor per aggiungere all'elenco. Tutorial versione 25 (testi `exercisesTab` e `addExercise`).
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_consigliati_in_allenamento.md`.
+- Non compilato né testato (da compilare in Android Studio).
+
+## 9 novembre 2026 — Pagina Allenamento: Le mie schede, Crea la tua scheda, Schede pronte
+
+- Android (`Workout.kt`, `Presets.kt`, `CustomPlans.kt`):
+  - tolto il riquadro "Le tue schede" (`workout.yourPlans`, chiave rimasta ma non usata);
+  - dentro il riquadro dell'elenco, subito sotto "Esercizi caricati": riquadro chiuso "Le mie schede (N)"
+    (`workout.myPlans %lld`) con le schede scritte a mano (`UserPlanCards`) e quelle fatte con "Crea la tua scheda"
+    (`CustomPlanCards`); compare solo se ce n'è almeno una;
+  - sotto Reset, fuori dal riquadro dell'elenco: card "Crea la tua scheda" (`CreateCustomPlanCard`, nel Free con lucchetto);
+    non si ripete se è già in cima (Pro senza elenchi);
+  - riquadro a parte "Schede pronte" (chiuso all'inizio, target del tutorial `WORKOUT_PRESETS`), schede ordinate per
+    allenamenti a settimana e a parità per difficoltà (`presetsByWeek()`): 2 giorni, Total body base, Principiante,
+    Corpo libero e stretching, Push/Pull/Legs, Upper/Lower;
+  - nascosti per il momento con `HiddenForNow` (Presets.kt): card "Consigliata per te" (scheda del mese) e riquadro
+    "Consigliati per te" in Aggiungi esercizio. Il codice resta: per riaccenderli basta rimettere `true`.
+  - `CustomPlansSection` e `PlansListSection` restano (schermata Schede pronte da Esercizi), con lo stesso ordine e senza la
+    scheda del mese.
+- Ordine della pagina: elenco (Esercizi caricati → Le mie schede → Esercizio successivo → Reset) → Crea la tua scheda →
+  Schede pronte → Conteggio libero.
+- Tutorial versione 26: testi `tutorial.list.body`, `tutorial.addExercise.body`, `tutorial.presets.title/body`.
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_schede_allenamento.md`.
+- Non compilato né testato (da compilare in Android Studio).
+
+## 9 novembre 2026 — Esercizio alternativo unito alla modifica dei parametri
+
+- Android (`Workout.kt`, `Navigation.kt`): toccando l'esercizio in "Esercizio alternativo" si apre `ItemEditorScreen` con il
+  nuovo parametro `alternativeOf` (`Screen.ItemEditor.alternativeOf`): parametri precompilati con
+  `WorkoutListLogic.alternativeParameters` dall'originale, riga "Al posto di: …" in alto, in fondo "Solo per questa
+  sessione" (`alternative.useOnce`) e, per un esercizio dell'elenco, "Sostituisci nell'elenco" con conferma
+  (`openAlternative()`). Dalla schermata Pronto è stato tolto "Sostituisci nell'elenco"; restano "Al posto di" e "Torna a".
+- Nota `alternative.note` e sottotitolo `alternative.subtitle` lasciati com'erano: li sistema l'utente.
+- Tutorial versione 27: testo `tutorial.alternative.body`.
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_alternativo_e_modifica.md`.
+- Non compilato né testato (da compilare in Android Studio).
+
+## 9 novembre 2026 — "I miei elenchi" in Esercizi rinominati "Le mie schede"
+
+- Android (`ui/screens/Exercises.kt`): la sezione in cima a Esercizi con le card chiuse degli elenchi dell'utente
+  (`AllListsSection`) resta (era stata tolta e poi ripristinata lo stesso giorno). Ora ha solo il titolo "Le mie schede"
+  (`ex.myPlans`) con la frase "Tocca una scheda per vedere i suoi esercizi." (`ex.myPlansHint`); tolti il titolo grande
+  "Elenchi" (`ex.lists`, che resta sul pulsante) e la scritta "I miei elenchi" (`lists.mine`, che resta nella schermata Elenchi).
+  `ex.listsHint` rimasta ma non usata.
+- Tutorial versione 28: testo `tutorial.exercisesTab.body`.
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_le_mie_schede_in_esercizi.md`
+  (sostituisce `PROMPT_MAC_2026-11-09_tolti_miei_elenchi.md`, da non usare).
+- Non compilato né testato (da compilare in Android Studio).
+
+## 9 novembre 2026 — Asse del movimento (su/giù o sinistra/destra) e Apple Salute/Health Connect nascosti
+
+- Core Kotlin (`RepCounter.kt`): nuovo `MovementAxis` (`upDown` / `leftRight`) e `RepCounterConfig.axis`. Sempre rispetto
+  al pavimento: su/giù = inclinazione o spostamento lungo la verticale (le rotazioni attorno alla verticale non contano);
+  sinistra/destra = rotazione attorno alla verticale dal giroscopio (nuovo segnale `RepSignal.YAW`, soglia `minYawSwing`
+  0,35 rad) o spostamento nel piano orizzontale. Senza asse resta la scelta automatica di prima. Il contatore riceve
+  anche il giroscopio (`process(..., rotation)`). `PositionTuning.config` scala anche la soglia della rotazione.
+- Core Kotlin (`Movement.kt`, nuovo): `MovementRules` assegna l'asse dall'id dell'esercizio (regole fisse: twist,
+  woodchop, rematori ai cavi da seduti, chest press, croci alla macchina, adductor/abductor, salti laterali...; 52 esercizi
+  su 876 sinistra/destra). Campo facoltativo `movement` nel seed (vince sulle regole), `CatalogExercise.movementAxis`,
+  `WorkoutItem.movement` (scelta dell'utente per la riga, salvata solo se diversa dal catalogo; `Store.kt`).
+  Test: `MovementAxisTests.kt`.
+- Android: `MotionService` legge il giroscopio e ha `setAxis` (le ripetizioni già contate restano); `SessionController`
+  con `axis` e `toggleAxis()`. Schermata "Pronto": "Movimento contato: …". Durante la serie: pulsante "Conta
+  sinistra/destra" / "Conta su/giù" (vale per il resto della sessione). Modifica dell'esercizio (`ItemEditorScreen`):
+  riquadro "Movimento da contare"; esercizio alternativo: l'asse scelto vale per la sessione (`Screen.Session.movement`)
+  o si salva sulla riga con "Sostituisci nell'elenco".
+- Health Connect nascosto e spento (`AppFeatures.HEALTH_SYNC_ENABLED = false`): niente riquadro nelle Impostazioni,
+  nessuna scrittura degli allenamenti, all'avvio l'interruttore salvato si spegne; nel manifest commentati il permesso
+  WRITE_EXERCISE, il pacchetto in `<queries>`, il filtro ACTION_SHOW_PERMISSIONS_RATIONALE e l'activity-alias. Su Play
+  Console va aggiornata la dichiarazione dei dati sanitari/Health Connect. Informativa privacy non cambiata.
+- Tutorial versione 30: testi `tutorial.session.body` e `tutorial.infoTab.body` (anche l'override in `android_strings.json`).
+- Core Kotlin compilato e testato (213 test ok, compilatore Kotlin 2.0.21 fuori da Gradle); app Android NON compilata
+  (da compilare in Android Studio); soglie da provare in palestra.
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_asse_movimento_e_salute.md` (Swift non compilato).
+
+## 9 novembre 2026 — Esercizi: tolta "Le mie schede", "Cerca esercizio" sotto la figura
+- Android: in `Exercises.kt` (`ExercisesScreen`) tolta del tutto la sezione "Le mie schede" in cima alla scheda Esercizi
+  (eliminati `AllListsSection`, `CollapsibleListCard`, `ListExerciseRow`, `ShownList`, `ExercisesListsUiState`).
+  Le schede restano in Allenamento ("Le mie schede" dentro l'elenco) e nella schermata Elenchi; i pulsanti "Elenchi" e
+  "Schede" restano. `MuscleDistrictsBox` resta (usato in Allenamento > "Esercizi caricati").
+- Nel riquadro dei filtri il nuovo ordine è: Fronte/Retro → figura → "Cerca esercizio" → pillole dei muscoli →
+  Attrezzi a disposizione → tipo → Corpo libero → Solo attrezzi disponibili.
+- Stringhe tolte (non più usate): `ex.myPlans`, `ex.myPlansHint`, `ex.listEmpty`. Testo del tutorial
+  `tutorial.exercisesTab.body` riscritto (IT/EN); `TutorialGuide.VERSION` = 31.
+- iOS: da portare sul Mac con `docs/PROMPT_MAC_2026-11-09_esercizi_cerca_sotto_figura.md` (Swift non compilato).
+- Non compilato qui: da compilare in Android Studio.
+
+## 9 novembre 2026 – Sistema tipografico: Inter + Oswald (Android, iOS da portare sul Mac)
+
+Obiettivo: identità sportiva e numeri leggibili a colpo d'occhio, con un solo punto in cui sono definiti font e dimensioni.
+
+- **Font locali** (licenza SIL OFL 1.1, nessun servizio esterno): `android/app/src/main/res/font/inter_400..700.ttf` e
+  `oswald_400..700.ttf`; licenze in `android/app/src/main/assets/licenses/`. Copie per iOS in `App/Fonts/`
+  (nomi PostScript: `Inter-Regular/Medium/SemiBold/Bold`, `OswaldTabular-Medium/SemiBold/Bold`).
+  Inter è un'istanza statica del font variabile di Google Fonts (opsz 14). **Oswald è "Oswald Tabular"**: istanze
+  statiche di Oswald con le cifre 0-9 portate tutte alla stessa larghezza (Oswald non ha la funzione `tnum`), così
+  timer e contatori non spostano il layout. Rinominato come versione modificata, come chiede la OFL.
+- **Android – `ui/Type.kt`**: `AppFonts` (famiglie), `TypeSize` (scala), `AppType` (stili) e `AppMaterialTypography`
+  (stili Material con gli stessi font, passato a `MaterialTheme` in `MyGymTheme`). Le schermate non scrivono più
+  `fontSize`: usano `style = AppType.x`; `FitText` ha il parametro `style`; `SecondaryText` riceve uno stile
+  (default `AppType.caption`) invece di un numero.
+- **Scala (dimensioni nominali, sopra resta la riduzione del 20% di APP_TEXT_SCALE)**: caption 13 (minimo dell'app,
+  ≈10,4 visibili; prima c'erano testi a 8,8-12), secondary 14, body 15, bodyLarge 16, cardTitle 17 (SemiBold),
+  pulsanti 17/14 SemiBold; Oswald: sectionTitle 20, metric 20, stat 22, headline 26, screenTitle 28, number 30,
+  display 64, timer 88 (senza riduzione, come prima). FitText scende al massimo a 11 (TypeSize.fitMin).
+  Scelta dell'utente: grandezze visibili come prima, cambiano i font; tolti solo i testi troppo piccoli.
+- **Maiuscole** (`String.sportTitle()`): titoli di schermata (ScreenHeader, Impostazioni), titoli di sezione brevi
+  (nome dell'elenco, nome dell'esercizio in sessione/riepilogo/spiegazione, titoli dei fogli), passi del tutorial.
+  Mai nei testi descrittivi.
+- **Unità accanto ai numeri in evidenza**: `kgMetric()` → "80 KG" (sessione), campo del peso con suffisso "KG",
+  "/ 12 REP" sotto il contatore (nuova stringa `unit.reps`: it "REP", en "REPS"), totale calorie "≈ 350 KCAL".
+  Nelle frasi e negli elenchi resta `kgText()` con "kg" minuscolo.
+- **CTA in Oswald maiuscolo** (`PrimaryButton(cta = true)`): Crea la tua scheda, avvio dell'esercizio successivo,
+  Inizia (Pronto), Inizia ora (spiegazione), Esercizio successivo (riepilogo), Genera scheda, Abbonati/Prova gratis.
+  Gli altri pulsanti restano Inter SemiBold.
+- Nessuna modifica a logica, navigazione, colori, icone o spaziature; il tutorial non cambia (eredita i font).
+- **Non compilato qui**: da compilare in Android Studio e controllare a occhio le schermate (soprattutto righe che
+  prima stavano giuste e ora potrebbero andare a capo, la barra in basso e l'anello del contatore).
+
+## 9 novembre 2026 (sera): pesi di partenza, anello pilates, avanti/indietro, alternativo in modifica
+Android (non compilato né provato qui: il computer di lavoro non scarica Gradle). iOS da portare con
+`docs/PROMPT_MAC_2026-11-09_pesi_anello_avanti_indietro.md`.
+- **Esercizio successivo** acceso di default per gli elenchi nuovi (`ExerciseListRecord.autoNext = true`); quelli già salvati restano come sono.
+- **Avanti/indietro**: terzo `MovementAxis.FORWARD_BACK` ("forwardBack"). Conta solo lo spostamento orizzontale
+  (`calibrateForwardBack`, mai la rotazione). Regole in `MovementRules.forwardBack` (swing, pull through, sled, bear crawl,
+  mountain climber, skier); il resto invariato. Il pulsante in sessione cicla su/giù → sinistra/destra → avanti/indietro.
+  Da tarare con prove reali (soglia 0,12 come sinistra/destra).
+- **Anello pilates** (`pilatesRing`, "Anello pilates"): nuovo attrezzo in `HomeEquipment.choices` dopo la fitball (la fitball
+  non cambia) e 13 esercizi `ring-*` nel catalogo (`exercises_seed.json`, Android e App/). Id senza "seed-" per non cambiare gli
+  esercizi del piano Free. Mai nelle schede "Crea la tua scheda" per la palestra (`isDoable`), sì a casa se segnato.
+- **Pesi di partenza** (`StartingWeights.kt`): regole fisse prudenti (% del peso corporeo per attrezzo/tipo, ×0,6 donne, ×1,3/1,6
+  esperienza, ×0,85/0,7 dai 50/65 anni, arrotondato alla griglia dei +/−). Usati in "Crea la tua scheda" (`parametersFor`) e nel
+  "Consiglio per oggi" quando non c'è storico e il peso è 0 (serve il Profilo). Nessun consiglio per corpo libero, elastici,
+  palle, foam roller, anello. I valori sono un punto di partenza da verificare con un esperto prima della pubblicazione.
+- **Consiglio per oggi**: "Applica" compare solo se la proposta ha un risultato e cambia qualcosa.
+- **Alternativo in modifica**: pulsante nella modifica della riga; "Sostituisci nell'elenco" torna all'elenco senza avviare
+  l'esercizio (`alternativeFromEditor`).
+- **Scheda a mano**: il nome dell'esercizio propone quelli del catalogo (`PlanAI.candidates`), testo libero ancora possibile.
+- Tutorial versione 32 (solo testi: session, alternative, list, homeEquipment, exercisesLinks).
+- Test nuovi: `NovemberNineTests.kt`, due casi in `MovementAxisTests.kt`. Da eseguire in Android Studio.
+
+## 9 novembre 2026 (sera) – Testi legali, sito e testi per lo store allineati all'app
+- Informativa (`legal/privacy.*.md`, data 9 novembre 2026): sezione 11 = nessuno scambio con Health Connect / Apple
+  Salute (collegamento spento); sezione 10 senza "se l'utente ha un account" (accesso obbligatorio).
+- Pagina di eliminazione (`tools/build_legal.py`): l'account serve per usare l'app; "Area personale" -> "Impostazioni".
+  `python tools/build_legal.py` rieseguito (App/Legal, assets Android, site/). Da ricaricare su GitHub le cartelle
+  `site/it` e `site/en`.
+- `docs/STORE_TEXTS_PLAY.md`: tolta la riga su Health Connect. `docs/PLAY_QUESTIONARI.md`: dichiarazione Health Connect
+  non più necessaria. In Play Console: Sicurezza dei dati con Nome, e-mail e ID utente **obbligatori**.
+- Bundle ancora da caricare: 1.0.1 (3), contiene tutte le modifiche fino al 9 novembre.
+
+## 18 novembre 2026 – Tutorial: testi più corti, fumetto scorrevole e avviso app aperta (Android, iOS da portare sul Mac)
+- Problema: alcuni fumetti del tutorial erano troppo lunghi, non si leggevano fino in fondo e il pulsante Avanti finiva
+  fuori dallo schermo.
+- `android/app/.../ui/Tutorial.kt`: fumetto con altezza massima (62% dello spazio utile con un elemento illuminato,
+  altrimenti tutto); disegno, titolo e testo scorrono dentro il fumetto con una sfumatura in basso; riga di Salta e
+  pulsanti Indietro/Avanti sempre visibili.
+- Testi accorciati (it/en) in `App/Localizable.xcstrings` con `Claude outputs/tutorial_testi_brevi/tutorial_testi_brevi.py`,
+  poi `python3 tools/xcstrings_to_android.py`. Passo "strap": avviso di tenere l'app aperta e lo schermo acceso.
+- Schermata Pronto (`Workout.kt`): nuovo avviso `workout.keepAppOpen` sotto quello del telefono in tasca.
+- `TutorialGuide.VERSION` = 33 su Android.
+- Non compilato qui (niente Gradle/SDK nell'ambiente): da compilare in Android Studio e provare sul telefono.
+- iOS: `docs/PROMPT_MAC_2026-11-18_tutorial_testi_brevi.md` (contiene anche lo script dei testi).
+
+## 18 novembre 2026 – Allenamento: "Crea una scheda" su misura o da lista di esercizi (Android, iOS da portare sul Mac)
+- Scelte approvate: card "Crea una scheda" con due pulsanti, "Su misura" (il modulo di "Crea la tua scheda") e
+  "Da lista di esercizi" (la scheda scritta a mano, con gli esercizi scelti dal catalogo, lo stesso editor di
+  Esercizi > Schede); la scheda si salva come "Fatta da te" (tra "Le mie schede") e se ne apre il dettaglio; solo Pro.
+- `CustomPlans.kt`: nuova `CreatePlanCard` (al posto di `CreateCustomPlanCard` in Allenamento, sia in cima senza elenchi
+  con "Su misura" come pulsante principale, sia sotto Reset). Senza consenso ai dati sulla salute "Da lista di esercizi"
+  mostra il riquadro del consenso. Nel Free card con il lucchetto che apre i Piani.
+- `Plans.kt`: `TrainingPlanReview` con il parametro `onSaved(id)` (solo per le schede nuove); `AppStore.saveTrainingPlan`
+  usa l'id passato anche per una scheda nuova.
+- Testi nuovi `custom.createCard.title/summary/tailored/fromList` e `tutorial.presets.body` riscritto, con
+  `Claude outputs/crea_da_lista/crea_da_lista_testi.py`, poi `python3 tools/xcstrings_to_android.py`. Corretto anche
+  un problema di oggi: in `android/tools/android_strings.json` c'era ancora il vecchio testo lungo di
+  `tutorial.presets.body` (prevaleva su quello accorciato), ora è allineato.
+- `TutorialGuide.VERSION` = 34 su Android.
+- Non compilato qui (niente Gradle/SDK nell'ambiente): da compilare in Android Studio e provare sul telefono.
+- iOS: `docs/PROMPT_MAC_2026-11-18_crea_scheda_da_lista.md` (contiene anche lo script dei testi).
+
+## 19 novembre 2026 – Segnalazioni dei tester: editor schede, ripresa, musica, esercizi a tempo (Android, iOS da portare sul Mac)
+- Scelte approvate (risposte di Nicola): editor con catalogo e "Cambia esercizio" più scheda Su misura modificabile;
+  ripresa con "Riprendi / Scarta"; "Ferma musica" più pausa a fine allenamento; esercizi a tempo automatici
+  (plank, isometrici, sospensioni, stretching) con scelta "Ripetizioni / Tempo".
+- Editor delle schede (`Plans.kt` `TrainingPlanReview` / `EntryEditor`, `Workout.kt` `CatalogPickerDialog`):
+  "Aggiungi esercizio" apre il catalogo (Cerca, figura, filtri), resta "Scrivi il nome a mano"; ogni esercizio del
+  catalogo ha "Cambia esercizio" (muscoli già scelti) e il cestino; "Ripetizioni / Tempo" per voce. Le schede nuove
+  partono con un allenamento vuoto. Scheda Su misura: "Modifica esercizi" (`CustomPlans.kt` `CustomPlanActions`),
+  salvata sulla scheda dell'app con `CustomPlanEditing` (Core) e solo voci del catalogo.
+- Ripresa (`DraftStore.kt`, Core `Drafts.kt`): bozza dell'esercizio a metà salvata a ogni serie (file
+  `mygymhelper-drafts.json` in noBackupFilesDir, solo con consenso, scade dopo 6 ore). In Allenamento card
+  "Allenamento interrotto" (Riprendi = pausa prima della serie successiva con `SessionEngine.restore`; Scarta = salva le
+  serie fatte e segna l'esercizio fatto). Bozza della scheda in scrittura con card "Scheda non salvata" (in Crea una
+  scheda e in Esercizi > Schede). `MainActivity`: dopo l'accesso l'app non torna più alla schermata di accesso per
+  un'assenza momentanea della sessione (solo dopo "Esci", `AccountService.signedOutByUser`): era una possibile causa
+  della perdita dello stato al rientro nell'app, da confermare con le prove.
+- Musica (`Music.kt`, `SessionController.kt`): pulsante "Ferma musica / Riprendi musica" in sessione (resta fermata anche
+  negli esercizi successivi, finché l'app è aperta); pausa quando si esce dalla sessione o si chiude l'app, tranne con
+  "Esercizio successivo".
+- Esercizi a tempo (Core `Timed.kt`, campo `timed` in `WorkoutParameters`, `WorkoutItem`, `PlanEntry`, `PlanTarget`,
+  `PresetItem`, `WorkoutSessionRecord`): le ripetizioni sono secondi (5–600, passi di 5, partenza 3 × 30 s, pausa 60 s).
+  Sessione con timer al posto dei sensori (`TimedSetBody`), voce negli ultimi 3 secondi; niente consigli e niente
+  revisione per gli esercizi a tempo; calorie sul tempo di tenuta. Stretching della scheda pronta a tempo
+  (`tools/preset_plans.py` con il quinto valore "t"; blocco generato di `Presets.kt` aggiornato a mano allo stesso modo,
+  perché Python non c'è su questo PC). Scheda Su misura: plank & simili 3 × 30 s, pausa 45 s.
+- Testi: 31 chiavi in `App/Localizable.xcstrings` e `tutorial.presets.body` in `android/tools/android_strings.json`;
+  `strings.xml` rigenerati con un programma Java equivalente a `tools/xcstrings_to_android.py` (verificato byte per byte
+  sui file esistenti prima di usarlo). `TutorialGuide.VERSION` = 35 su Android.
+- Ambiente: Gradle funziona con `JAVA_HOME=C:\Users\ngalm\.jdks\jbr-21.0.11` (il Java 25 di Android Studio non va con
+  Gradle 8.14). `:core:test`: 2 test falliscono già da prima (`CustomPlansTests.parametersFollowTheGoal`,
+  `MuscleAndCatalogTests.bundledSeedIsComplete`).
+- iOS: `docs/PROMPT_MAC_2026-11-19_segnalazioni_tester.md`.
+
+## 27 novembre 2026 – Disclaimer rivisto con le indicazioni del legale e nuova accettazione (Android, iOS da portare sul Mac)
+- `legal/disclaimer.*.md` diventa "Disclaimer e condizioni d'uso": non è un dispositivo medico (Reg. UE 2017/745,
+  niente marcatura CE), non fa diagnosi e non sostituisce il medico; uso solo per benessere e fitness amatoriale;
+  sforzo fisico a rischio dell'utente; misure dei sensori solo stime, nessuna interpretazione medica (davanti a valori
+  insoliti l'app può solo suggerire di fermarsi o un controllo generico); responsabilità per dolo o colpa grave sempre
+  ferma (art. 1229 c.c.); accettazione espressa e nuova accettazione dopo modifiche sostanziali. Grassetto non usato:
+  il lettore dell'app non lo interpreta.
+- `tools/build_legal.py`: `DATA_DOC` per dare una data propria a un documento (disclaimer 27 novembre 2026; privacy e
+  consenso restano al 9 novembre). File generati rifatti a mano (Python non presente sul PC): rilanciare lo script.
+- Core `Disclaimer.VERSION = "2026-11-27"`, `ACCEPTED_VERSION_KEY`, `needsAcceptance(accepted, acceptedVersion)` con
+  `DisclaimerTests`; `Prefs.disclaimerAccepted` è vero solo per la versione attuale, quindi chi aveva accettato la
+  versione precedente rivede il disclaimer al prossimo avvio (accesso e consenso non vengono richiesti di nuovo).
+- Testi `disclaimer.check` e `disclaimer.body` cambiati (accettazione espressa).
+- Da chiedere al legale: categorie del BMI e "fabbisogno indicativo" in "Crea la tua scheda"; eventuale doppia
+  approvazione delle clausole di limitazione (artt. 1341-1342 c.c.).

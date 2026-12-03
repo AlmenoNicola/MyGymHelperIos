@@ -2,7 +2,7 @@
 Data controller: Nicola Gabriele Almeno
 Privacy contact: mygymhelper@gmail.com
 Application: [nome dell'app]
-Last updated: 6 November 2026
+Last updated: 9 November 2026
 ## 1. What data is processed
 The application may allow the user to enter and store on their own device:
 - Physical data, such as weight, height and training goals.
@@ -47,7 +47,7 @@ Substantial changes will be communicated as required by the applicable law.
 ## 10. Account and purchases
 An account is required to use the application. When the user signs up or signs in, the application processes the data needed to sign in: e-mail address or identifier provided by the sign-in service, display name and language. Sign-in uses the Google account or Sign in with Apple.
 Account and database are managed by Supabase Inc., acting as processor on behalf of the controller. Data is stored on servers in the European Union (Frankfurt, Germany). Any transfer outside the European Union takes place with the safeguards provided by the supplier (standard contractual clauses).
-Purchases and subscriptions are handled by Apple (App Store). The controller receives the subscription status (and, if the user has an account, the link between purchase and account), not payment data. The controller may also assign a free licence to an account, recorded in the same database.
+Purchases and subscriptions are handled by Apple (App Store). The controller receives the subscription status (and the link between purchase and account), not payment data. The controller may also assign a free licence to an account, recorded in the same database.
 ## 11. System health data and account deletion
-If the user connects Apple Health from Settings, the application writes completed strength workouts to Health and does not read data from Health. The exchange happens on the device through Apple's features; the controller does not receive this data. Data written to Health remains managed by Apple Health and is deleted from the Health app. Data obtained from Health is used only for the features described and is not transferred to third parties or used for advertising.
+In this version the application does not exchange data with Health Connect (Android) or Apple Health (iPhone): the connection is turned off. If it is turned back on, this policy will be updated first.
 A user who has created an account can delete it at any time from the app (Settings > Account): the account and the related server data (profile, lists, licence status) are deleted. Active subscriptions must be cancelled separately: in the Apple ID settings. Anyone who no longer has the app can request deletion by writing to mygymhelper@gmail.com from the address linked to the account, as explained at https://mygymhelper-site.github.io/en/delete-account.html.

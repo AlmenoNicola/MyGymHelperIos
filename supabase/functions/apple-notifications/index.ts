@@ -44,10 +44,11 @@ async function getVerifiers() {
   return verifiers;
 }
 
-function tierFor(productId: string | undefined): "free" | "mid" | "full" {
+// Un solo abbonamento a pagamento: Pro (id interni "full", es. app.mygymhelper.full.yearly). Il piano Mid e' stato
+// tolto il 4 novembre 2026.
+function tierFor(productId: string | undefined): "free" | "full" {
   if (!productId) return "free";
   if (productId.includes(".full.")) return "full";
-  if (productId.includes(".mid.")) return "mid";
   return "free";
 }
 
