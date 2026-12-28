@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import MyGymHelperCore
 
 /// Registro locale del consenso al trattamento dei dati sulla salute.
 /// Salva data e versione dei testi accettati: e' la prova della scelta, tenuta sul telefono.
