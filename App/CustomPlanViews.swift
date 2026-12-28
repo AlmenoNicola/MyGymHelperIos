@@ -487,7 +487,7 @@ struct CustomPlanEditorView: View {
         profile.age = i.age
         profile.heightCm = i.heightCm
         profile.weightKg = i.weightKg
-        try? context.save()
+        context.saveOrWarn()
         // Peso diverso da quello del profilo: si salva anche la pesata di oggi (grafico del peso nel Profilo)
         if oldWeight != i.weightKg { ProfileData.setWeight(i.weightKg, profile: profile) }
         if wasNew { createdPlanID = plan.id } else { dismiss() }

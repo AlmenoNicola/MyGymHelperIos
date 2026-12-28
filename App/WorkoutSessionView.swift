@@ -567,7 +567,7 @@ private struct SessionContent: View {
             let record = controller.makeRecord()
             context.insert(record)
             savedRecord = record
-            try? context.save()
+            context.saveOrWarn()
             return
         }
         guard !saved, consentAt > 0, !controller.records.isEmpty else { return }
@@ -575,7 +575,7 @@ private struct SessionContent: View {
         let record = controller.makeRecord()
         context.insert(record)
         savedRecord = record
-        try? context.save()
+        context.saveOrWarn()
         // Allenato oggi: la notifica di oggi del promemoria non serve piu'.
         Task { await ReminderService.shared.schedule() }
         // Apple Salute: solo se l'utente l'ha collegata (Info) e con il consenso ai dati sanitari.

@@ -218,7 +218,19 @@ final class SessionController {
     /// Pulsante "cambia asse": su/giù <-> sinistra/destra. Le ripetizioni già contate nella serie restano.
     func toggleAxis() { axis = axis.other; motion.setAxis(axis) }
 
-    func stop(doneReps: Int) { apply(engine.stop(doneReps: doneReps, at: now)) }
+    func stop(doneReps: Int) {
+        apply(engine.stop(doneReps: doneReps, at: now))
+        if trustReps(records.count) { onProgress(self) }
+    }
+
+    /// Ripetizioni della serie `set` indicate dall'utente: non dipendono piu' dal conteggio del sensore.
+    /// Vero se prima il conteggio era poco affidabile.
+    @discardableResult
+    private func trustReps(_ set: Int) -> Bool {
+        guard metrics.indices.contains(set - 1), metrics[set - 1].low else { return false }
+        metrics[set - 1].low = false
+        return true
+    }
     func skipRest() { apply(engine.skipRest(at: now)) }
     func endEarly() { apply(engine.endNow(at: now)) }
 
@@ -229,7 +241,10 @@ final class SessionController {
     /// cambiano; a tempo i secondi li misura il timer) e peso usato, che passa anche alle serie che restano
     /// (`SetCorrection.carryWeight`). La bozza per la ripresa si aggiorna.
     func correctSet(_ set: Int, doneReps: Int?, weightKg: Double) {
-        if let doneReps, !timed, engine.correct(set: set, doneReps: doneReps) { records = engine.records }
+        if let doneReps, !timed, engine.correct(set: set, doneReps: doneReps) {
+            trustReps(set)
+            records = engine.records
+        }
         weights = SetCorrection.carryWeight(weights, set: set, newKg: weightKg)
         corrections += 1
         onProgress(self)
@@ -345,7 +360,17 @@ final class SessionController {
         SessionSample(date: startedAt, weightKg: weights.max() ?? weightKg, sets: records.enumerated().map { i, r in
             SessionSetSample(doneReps: r.doneReps, plannedReps: r.plannedReps, stoppedEarly: r.stoppedEarly,
                              averagePeak: i < metrics.count ? metrics[i].peak : 0)
-        })
+        }, plannedSets: totalSets)
+    }
+
+    /// La sessione nel formato dei record personali (senza creare un record dell'archivio).
+    func sessionLog() -> SessionLog {
+        SessionLog(id: "", startedAt: ProfileStats.millis(startedAt), plannedSets: totalSets, exerciseID: exercise?.id ?? "",
+                   exerciseName: exercise?.name ?? "", weightKg: weightKg,
+                   sets: setLogs().map {
+                       SetLog(number: $0.number, plannedReps: $0.plannedReps, doneReps: $0.doneReps, stoppedEarly: $0.stoppedEarly,
+                              lowConfidence: $0.lowConfidence, weightKg: $0.weightKg)
+                   }, timed: timed)
     }
 
     /// Record da salvare nello storico (solo con il consenso ai dati sulla salute).

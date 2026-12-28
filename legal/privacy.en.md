@@ -33,6 +33,7 @@ No absolute guarantees of no access by third parties will be stated without a te
 ## 6. Retention and deletion
 Local data remains on the device until it is deleted by the user or removed according to the actual operation of the application and of the operating system.
 The user must be able to find the available ways to delete the data stored by the app. Uninstalling the app, resetting the device or other operating system operations may cause the loss of the information.
+The user may choose to save a copy of the data (Settings > Data copy) in a location of their choice, including an external storage service. The file contains health data and is not encrypted; deleting the data in the app does not delete copies saved elsewhere.
 ## 7. Security
 The application must adopt security measures appropriate to the nature of the data processed, including, where appropriate, protection against unauthorised access, secure storage and data minimisation.
 Actual security also depends on the device, the operating system, its configuration and the measures implemented.

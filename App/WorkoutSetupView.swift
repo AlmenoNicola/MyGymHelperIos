@@ -363,7 +363,7 @@ private struct ResumeSessionCard: View {
             }
             if consentAt > 0 {
                 context.insert(SessionRecords.make(d))
-                try? context.save()
+                context.saveOrWarn()
             }
         }
         drafts.clearSession()

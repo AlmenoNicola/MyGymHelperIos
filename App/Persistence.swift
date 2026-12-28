@@ -225,7 +225,7 @@ final class WorkoutListStore {
         let memoryOnly = lists.filter { l in !records.contains { $0.id == l.id } }
         lists = result
         for l in memoryOnly { save(l) }
-        try? context.save()
+        context.saveOrWarn()
     }
 
     /// Dopo "Elimina dati" o la revoca del consenso.
@@ -277,7 +277,7 @@ final class WorkoutListStore {
     }
     func deleteList(_ id: UUID) {
         lists.removeAll { $0.id == id }
-        if persistent, let r = record(id) { context.delete(r); try? context.save() }
+        if persistent, let r = record(id) { context.delete(r); context.saveOrWarn() }
     }
 
     private func update(_ id: UUID, _ change: (inout WorkoutList) -> Void) {
@@ -308,7 +308,7 @@ final class WorkoutListStore {
         r.autoNext = l.autoNext
         r.exerciseIDs = l.exerciseIDs
         r.itemsData = WorkoutItem.encodeList(l.items)
-        try? context.save()
+        context.saveOrWarn()
     }
 }
 
@@ -351,7 +351,7 @@ final class CustomPlanStore {
         } else {
             context.insert(CustomPlanEntity(id: r.id, createdAt: r.createdAt, data: data))
         }
-        try? context.save()
+        context.saveOrWarn()
         reload()
     }
 
@@ -363,7 +363,7 @@ final class CustomPlanStore {
 
     /// Gli elenchi gia' creati da questa scheda restano.
     func delete(_ id: String) {
-        if let row = entity(id) { context.delete(row); try? context.save() }
+        if let row = entity(id) { context.delete(row); context.saveOrWarn() }
         reload()
     }
 
@@ -400,36 +400,57 @@ enum ProfileData {
     /// peso). Una pesata al giorno (la nuova sostituisce quella di oggi), al massimo WeightLog.maxEntries.
     static func setWeight(_ kg: Double, profile: HealthProfileRecord, now: Date = Date()) {
         profile.weightKg = kg
-        guard persistent else { try? context.save(); return }
+        guard persistent else { context.saveOrWarn(); return }
+        replaceWeightLog(with: WeightLog.upsert(weightLog(), kg: kg, now: ProfileStats.millis(now), zone: .current))
+        context.saveOrWarn()
+    }
+
+    /// Porta le pesate salvate a quelle date, senza toccare quelle uguali. Non salva: lo fa chi la chiama.
+    static func replaceWeightLog(with updated: [WeightEntry]) {
         let rows = (try? context.fetch(FetchDescriptor<WeightEntryRecord>(sortBy: [SortDescriptor(\.at)]))) ?? []
-        let old = rows.map { WeightEntry(at: ProfileStats.millis($0.at), kg: $0.kg) }
-        let updated = WeightLog.upsert(old, kg: kg, now: ProfileStats.millis(now), zone: .current)
         // Si tolgono le pesate che non ci sono piu' (stesso giorno o oltre il limite) e si aggiunge quella nuova.
         var keep = updated
         for row in rows {
             let e = WeightEntry(at: ProfileStats.millis(row.at), kg: row.kg)
             if let i = keep.firstIndex(of: e) { keep.remove(at: i) } else { context.delete(row) }
         }
-        for e in keep { context.insert(WeightEntryRecord(at: Date(timeIntervalSince1970: Double(e.at) / 1000), kg: e.kg)) }
-        try? context.save()
+        for e in keep { context.insert(WeightEntryRecord(at: ProfileStats.date(e.at), kg: e.kg)) }
     }
 }
 
 enum PersistenceController {
-    static let container: ModelContainer = {
+    static var container: ModelContainer { opened.container }
+    /// Vero se l'archivio c'e' ma non si riesce ad aprire: i dati restano dove sono e si lavora solo in memoria.
+    static var unreadable: Bool { opened.unreadable }
+
+    private static let directory = URL.applicationSupportDirectory.appending(path: "MyGymHelperData", directoryHint: .isDirectory)
+    private static let storeName = "store.sqlite"
+
+    private static let opened: (container: ModelContainer, unreadable: Bool) = {
         let schema = Schema([WorkoutSessionRecord.self, SetLogRecord.self, ExerciseListRecord.self,
                              TrainingPlanRecord.self, NutritionPlanRecord.self, HealthProfileRecord.self,
                              CustomPlanEntity.self, WeightEntryRecord.self])
-        var dir = URL.applicationSupportDirectory.appending(path: "MyGymHelperData", directoryHint: .isDirectory)
+        var dir = directory
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? dir.setResourceValues(values)
-        let config = ModelConfiguration(schema: schema, url: dir.appending(path: "store.sqlite"))
+        let config = ModelConfiguration(schema: schema, url: dir.appending(path: storeName))
+        if let container = try? ModelContainer(for: schema, configurations: [config]) { return (container, false) }
+        // Prima l'app si chiudeva a ogni avvio. Il file non si tocca: StorageHealth avvisa l'utente.
         do {
-            return try ModelContainer(for: schema, configurations: [config])
+            let memory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            return (try ModelContainer(for: schema, configurations: [memory]), true)
         } catch {
             fatalError("Impossibile aprire l'archivio locale: \(error)")
         }
     }()
+
+    /// Cancellazione chiesta dall'utente con l'archivio illeggibile: si elimina il file, che contiene dati sulla salute.
+    static func deleteUnreadableStore() {
+        guard unreadable else { return }
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(at: directory.appending(path: storeName + suffix))
+        }
+    }
 }

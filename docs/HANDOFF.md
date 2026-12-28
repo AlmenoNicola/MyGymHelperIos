@@ -2062,3 +2062,17 @@ va aperto in Xcode, compilato, provati i test del Core (`swift test` in `Core/`)
   `RemindersView` in Impostazioni, passo "Vuoi un promemoria?" prima del tutorial, `AccountService.signedOutByUser`.
 - Da controllare in Xcode: avvisi di concorrenza (Swift 6) su `ReminderService` come delegato delle notifiche;
   aspetto del timer a tempo (anello della pausa riusato); migrazione SwiftData del campo `timed`.
+
+## 28 dicembre 2026 – Branch `spinta`: record, storico, copia dei dati (portato da Android, app NON provata)
+Parte da `claude/mygymhelper-ios-sync-295e1f` (allineamento del 3 dicembre, mai unito a `main`), quindi contiene anche quello.
+- Core, uguale al Kotlin con gli stessi test (`RecordsTests.swift`): `Records.swift` (record personali, settimane di fila,
+  storico per giorno), `DataBackup.swift` (copia dei dati, controllo dei valori, unione). Il formato della copia e' quello di
+  Android: una copia si ripristina anche sull'altro sistema. Gli id di Android che non sono UUID ne diventano uno fisso.
+- Consigli: con meno serie di quelle previste non si propone di aumentare (`coach.cutshort`), anche nella revisione della
+  scheda. L'alternativa di un esercizio a tempo resta a tempo.
+- App: `RecordsViews.swift`, `BackupViews.swift` (Impostazioni > Copia dei dati, solo con il consenso), `HistoryView.swift`
+  rifatta (per giorno, ricerca, serie, eliminazione con conferma), `StorageHealth.swift` (avviso con "Riprova" se un
+  salvataggio non riesce). Se l'archivio non si apre l'app non si chiude piu': lavora in memoria e non tocca il file.
+- Le ripetizioni indicate dall'utente ("Mi sono fermato", "Correggi serie") valgono come affidabili per i record.
+- `.github/workflows/ci.yml`: test del Core e compilazione dell'app su macOS.
+- Da provare su iPhone: salvataggio e ripristino della copia (anche da Android), avviso con memoria piena, grafici.

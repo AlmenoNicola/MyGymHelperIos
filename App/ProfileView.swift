@@ -43,6 +43,7 @@ struct ProfileView: View {
                     .glassCard()
                 } else if let profile = profiles.first {
                     PersonalDataCard(profile: profile)
+                    StreakCard(sessions: sessions)
                     stats
                 } else {
                     ProgressView().onAppear(perform: createProfile)
@@ -66,7 +67,7 @@ struct ProfileView: View {
     private func createProfile() {
         guard consentAt > 0, profiles.isEmpty else { return }
         context.insert(HealthProfileRecord())
-        try? context.save()
+        context.saveOrWarn()
     }
 
     /// Storico nel formato del Core (peso di ogni serie: quello della serie o della sessione).
@@ -163,15 +164,15 @@ private struct PersonalDataCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Picker("profile.sex", selection: Binding(get: { profile.sex }, set: { profile.sex = $0; try? context.save() })) {
+            Picker("profile.sex", selection: Binding(get: { profile.sex }, set: { profile.sex = $0; context.saveOrWarn() })) {
                 Text("profile.male").tag("male")
                 Text("profile.female").tag("female")
             }
             .pickerStyle(.segmented)
-            CounterRow(title: "profile.age", value: Binding(get: { profile.age }, set: { profile.age = $0; try? context.save() }),
+            CounterRow(title: "profile.age", value: Binding(get: { profile.age }, set: { profile.age = $0; context.saveOrWarn() }),
                        range: 18...100)
             CounterRow(title: "bmi.height", value: Binding(get: { Int(profile.heightCm.rounded()) },
-                                                           set: { profile.heightCm = Double($0); try? context.save() }),
+                                                           set: { profile.heightCm = Double($0); context.saveOrWarn() }),
                        range: 120...230)
             // Peso scritto a mano o con +/- di 1 kg; ogni cambio aggiorna anche la pesata di oggi (grafico del peso).
             KgInputRow(title: "bmi.weight", value: Binding(get: { profile.weightKg }, set: { ProfileData.setWeight($0, profile: profile) }),
@@ -293,7 +294,7 @@ private struct MuscleUsage: View {
 // MARK: - Grafici
 
 /// Dato riassuntivo del periodo (numero grande con il nome sotto).
-private struct StatTile: View {
+struct StatTile: View {
     let title: LocalizedStringKey
     let value: String
 

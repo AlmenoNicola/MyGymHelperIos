@@ -45,9 +45,12 @@ public struct SessionSample: Equatable, Sendable {
     public let date: Date
     public let weightKg: Double
     public let sets: [SessionSetSample]
-    public init(date: Date, weightKg: Double, sets: [SessionSetSample]) {
-        self.date = date; self.weightKg = weightKg; self.sets = sets
+    /// Serie previste (0 = non note): se quelle fatte sono meno, l'allenamento e' stato chiuso prima.
+    public let plannedSets: Int
+    public init(date: Date, weightKg: Double, sets: [SessionSetSample], plannedSets: Int = 0) {
+        self.date = date; self.weightKg = weightKg; self.sets = sets; self.plannedSets = plannedSets
     }
+    public var cutShort: Bool { sets.count < plannedSets }
 }
 
 public struct AdaptiveAdvice: Equatable, Sendable {
@@ -100,7 +103,7 @@ public enum AdaptiveCoach {
         let poorStreak = (previous.map { completionRate($0) < 0.8 } ?? false) && completion < 0.8
 
         var weight = last.weightKg
-        var sets = plan?.sets ?? last.sets.count
+        var sets = plan?.sets ?? max(last.sets.count, last.plannedSets)
         var reps = last.sets.first?.plannedReps ?? defaultReps
         var rest = baseRest
         var reasons: [String] = []
@@ -111,7 +114,10 @@ public enum AdaptiveCoach {
         if poorStreak {
             weight = lowered(weight, 0.9); rest += 30; reasons.append("coach.deload")
         } else if completion >= 1.0 && stopped == 0 {
-            if fatigue < 0.2 {
+            if fatigue < 0.2 && last.cutShort {
+                // Serie fatte bene ma allenamento chiuso prima: non e' un esercizio completato, quindi non si aumenta.
+                reasons.append("coach.cutshort")
+            } else if fatigue < 0.2 {
                 let ceiling = plan?.repsMax
                 if weight == 0 || (ceiling != nil && reps < ceiling!) {
                     reps = min(reps + 1, ceiling ?? 50); reasons.append("coach.morereps")
@@ -120,7 +126,7 @@ public enum AdaptiveCoach {
                     if let minReps = plan?.repsMin { reps = minReps }
                     reasons.append("coach.progress")
                 }
-                if plan?.sets == nil, sets < 5, last.sets.count >= 3, (previous.map { completionRate($0) >= 1 } ?? false) {
+                if plan?.sets == nil, sets < 5, last.sets.count >= 3, (previous.map { completionRate($0) >= 1 && !$0.cutShort } ?? false) {
                     sets += 1; reasons.append("coach.addset")
                 }
             } else if fatigue < 0.35 {

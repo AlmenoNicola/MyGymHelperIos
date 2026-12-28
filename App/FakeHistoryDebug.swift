@@ -49,7 +49,7 @@ enum FakeHistoryDebug {
         }
         let shift = FakePlanHistory.planShift(activeCreatedAt: active.record.createdAt, now: now)
         if shift != 0 { for p in plans { p.createdAt = p.createdAt.addingTimeInterval(shift) } }
-        try? context.save()
+        context.saveOrWarn()
         UserDefaults.standard.set(ids, forKey: idsKey)
         PlanReviewStore.shared.resetForTests()
         return fake.count
@@ -62,7 +62,7 @@ enum FakeHistoryDebug {
         let sessions = (try? context.fetch(FetchDescriptor<WorkoutSessionRecord>())) ?? []
         var n = 0
         for s in sessions where ids.contains(s.id.uuidString) { context.delete(s); n += 1 }
-        try? context.save()
+        context.saveOrWarn()
         UserDefaults.standard.removeObject(forKey: idsKey)
         return n
     }

@@ -63,7 +63,7 @@ struct TrainingPlansView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("history.delete", role: .destructive) { context.delete(record); try? context.save() }
+                            Button("history.delete", role: .destructive) { context.delete(record); context.saveOrWarn() }
                         }
                     }
                 }
@@ -340,7 +340,7 @@ struct TrainingPlanDetailView: View {
         .onDisappear {
             guard deleteOnExit else { return }
             context.delete(record)
-            try? context.save()
+            context.saveOrWarn()
         }
         .confirmationDialog("plans.detail.deleteConfirm", isPresented: $confirmDelete, titleVisibility: .visible) {
             // Si chiude prima la schermata e si elimina dopo: evita di leggere un record gia' eliminato.
@@ -611,7 +611,7 @@ struct TrainingPlanReviewView: View {
             context.insert(r)
             created = r
         }
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
         if let created { onSaved?(created) }
     }

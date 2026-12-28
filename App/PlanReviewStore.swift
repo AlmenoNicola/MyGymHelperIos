@@ -100,7 +100,7 @@ final class PlanReviewStore {
                                   exerciseIDs: review.changes.filter(\.changed).map(\.exerciseID))
         state.pending = nil
         record.data = data
-        try? context.save()
+        context.saveOrWarn()
         for id in touched { store.replaceItems(PlanReviewer.apply(review, to: lists[id] ?? []), in: id) }
         save()
         return true
@@ -112,7 +112,7 @@ final class PlanReviewStore {
         guard let b = state.backup else { return }
         if let record = plans.first(where: { $0.id == b.planID }), let data = try? JSONEncoder().encode(b.plan) {
             record.data = data
-            try? context.save()
+            context.saveOrWarn()
         }
         let store = WorkoutListStore.shared
         for (id, old) in b.listItems {
@@ -121,6 +121,13 @@ final class PlanReviewStore {
             store.replaceItems(items, in: id)
         }
         state.backup = nil
+        save()
+    }
+
+    /// Ripristino di una copia dei dati: vale la data del telefono, se c'e' gia'.
+    func restoreLastCheck(_ date: Date) {
+        guard state == PlanReviewState() else { return }
+        state.lastCheckAt = date
         save()
     }
 

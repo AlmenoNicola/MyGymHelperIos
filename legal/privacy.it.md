@@ -33,6 +33,7 @@ Non saranno dichiarate garanzie assolute di assenza di accesso da parte di terzi
 ## 6. Conservazione e cancellazione
 I dati locali rimangono sul dispositivo fino alla loro cancellazione da parte dell'utente o alla loro eliminazione secondo il funzionamento effettivo dell'applicazione e del sistema operativo.
 L'utente deve poter individuare le modalità disponibili per cancellare i dati memorizzati dall'app. La disinstallazione, il ripristino del dispositivo o altre operazioni del sistema operativo possono comportare la perdita delle informazioni.
+L'utente può salvare di propria iniziativa una copia dei dati (Impostazioni > Copia dei dati) in un luogo a sua scelta, anche su un servizio di archiviazione esterno. Il file contiene dati sulla salute e non è cifrato; la cancellazione dei dati nell'app non elimina le copie salvate altrove.
 ## 7. Sicurezza
 L'applicazione deve adottare misure di sicurezza adeguate alla natura dei dati trattati, comprese, ove appropriate, protezioni contro accessi non autorizzati, archiviazione sicura e limitazione dei dati raccolti.
 La sicurezza effettiva dipende anche dal dispositivo, dal sistema operativo, dalla configurazione e dalle misure implementate.

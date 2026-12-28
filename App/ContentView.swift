@@ -50,6 +50,8 @@ struct ContentView: View {
         .overlay { TutorialOverlay() }
         // Finestra "Invia" / "Annulla" per il rapporto di un errore.
         .errorReportAlert()
+        // Dati non salvati o non leggibili.
+        .storageAlert()
         // Primo avvio: finiti disclaimer e consenso, il tutorial parte da solo una volta (poi dalle Impostazioni).
         .onChange(of: !Disclaimer.needsAcceptance(accepted: disclaimerAccepted, acceptedVersion: disclaimerVersion) && consentDecided,
                   initial: true) { _, ready in

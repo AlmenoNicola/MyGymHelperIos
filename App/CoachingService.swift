@@ -14,7 +14,7 @@ enum CoachingService {
                               sets: s.sets.sorted { $0.number < $1.number }.map {
                                   SessionSetSample(doneReps: $0.doneReps, plannedReps: $0.plannedReps,
                                                    stoppedEarly: $0.stoppedEarly, averagePeak: $0.averagePeak)
-                              })
+                              }, plannedSets: s.plannedSets)
             }
     }
 
@@ -51,6 +51,7 @@ enum CoachingService {
     static func fixed(exercise: CatalogExercise, sessions: [WorkoutSessionRecord]) -> CoachingResult? {
         guard let last = samples(for: exercise.id, from: sessions).last else { return nil }
         let outcomes = last.sets.map { SetOutcome(plannedReps: $0.plannedReps, doneReps: $0.doneReps, stoppedEarly: $0.stoppedEarly) }
-        return FixedCoaching.advise(sets: outcomes, isCompound: exercise.isCompound, isLowerBody: exercise.isLowerBody)
+        return FixedCoaching.advise(sets: outcomes, isCompound: exercise.isCompound, isLowerBody: exercise.isLowerBody,
+                                    plannedSets: last.plannedSets)
     }
 }

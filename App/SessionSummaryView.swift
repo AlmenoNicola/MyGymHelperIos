@@ -42,7 +42,8 @@ struct SessionSummaryView: View {
         guard FeatureGate.isAvailable(.fixedCoaching, for: tier), !records.isEmpty, !controller.timed else { return nil }
         let compound = controller.exercise?.isCompound ?? false
         let lower = controller.exercise?.isLowerBody ?? controller.position.isLowerBody
-        return FixedCoaching.advise(sets: records.map(\.outcome), isCompound: compound, isLowerBody: lower)
+        return FixedCoaching.advise(sets: records.map(\.outcome), isCompound: compound, isLowerBody: lower,
+                                    plannedSets: controller.totalSets)
     }
 
     private var adaptive: AdaptiveAdvice? {
@@ -54,6 +55,12 @@ struct SessionSummaryView: View {
         return AdaptiveCoach.advise(history: history, isCompound: exercise.isCompound,
                                     defaultSets: controller.totalSets, defaultReps: controller.targets[0].reps,
                                     plan: CoachingService.planTarget(for: exercise, plans: plans))
+    }
+
+    /// Record battuti in questa sessione (si ricalcolano se si corregge una serie).
+    private var newRecords: [NewRecord] {
+        guard let id = controller.exercise?.id else { return [] }
+        return PersonalRecords.newRecords(history: sessions.filter { $0.exerciseID == id }.map(\.log), session: controller.sessionLog())
     }
 
     var body: some View {
@@ -107,6 +114,9 @@ struct SessionSummaryView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .glassCard()
+
+                let beaten = newRecords
+                if !beaten.isEmpty { NewRecordsCard(records: beaten) }
 
                 if let adaptive {
                     AdviceCard(title: "advice.nextTime", reasons: adaptive.reasonKeys,

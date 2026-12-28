@@ -21,10 +21,12 @@ public struct RepQuality: Equatable, Sendable {
     public let completion: Double
     public let stoppedRate: Double
     public let fatigue: Double
+    /// Quota di sessioni chiuse prima di fare tutte le serie previste.
+    public var cutShortRate: Double = 0
     /// Ripetizioni eseguite correttamente: quasi tutte fatte e poche serie interrotte.
-    public var correct: Bool { sessions > 0 && completion >= 0.9 && stoppedRate <= 0.2 }
+    public var correct: Bool { sessions > 0 && completion >= 0.9 && stoppedRate <= 0.2 && cutShortRate <= 0.2 }
     /// Tutto fatto, nessuna serie interrotta e velocita' stabile: si puo' spingere di piu'.
-    public var easy: Bool { sessions > 0 && completion >= 0.999 && stoppedRate == 0 && fatigue < 0.2 }
+    public var easy: Bool { sessions > 0 && completion >= 0.999 && stoppedRate == 0 && fatigue < 0.2 && cutShortRate == 0 }
 }
 
 /// Proposta per una voce della scheda: serie e pausa prima e dopo, con i motivi (chiavi dei testi).
@@ -127,7 +129,8 @@ public enum PlanReviewer {
         let stopped = recent.reduce(0) { $0 + $1.sets.filter(\.stoppedEarly).count }
         let fatigue = recent.map(AdaptiveCoach.velocityDrop).reduce(0, +) / n
         return RepQuality(sessions: recent.count, completion: completion,
-                          stoppedRate: sets > 0 ? Double(stopped) / Double(sets) : 0, fatigue: fatigue)
+                          stoppedRate: sets > 0 ? Double(stopped) / Double(sets) : 0, fatigue: fatigue,
+                          cutShortRate: Double(recent.filter(\.cutShort).count) / n)
     }
 
     /// Serie di partenza della voce; il peso mancante nella scheda si prende dall'ultima sessione (`lastWeight`).

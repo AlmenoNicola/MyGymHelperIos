@@ -45,20 +45,29 @@ enum LocalData {
     /// Usa il contesto principale, lo stesso letto dalle schermate (@Query), cosi' le liste si aggiornano subito.
     static func deleteHealthData() {
         let context = PersistenceController.container.mainContext
-        try? context.delete(model: WorkoutSessionRecord.self)   // le serie collegate si cancellano a cascata
-        try? context.delete(model: SetLogRecord.self)
-        try? context.delete(model: ExerciseListRecord.self)
-        try? context.delete(model: TrainingPlanRecord.self)
-        try? context.delete(model: NutritionPlanRecord.self)
-        try? context.delete(model: HealthProfileRecord.self)
-        try? context.delete(model: CustomPlanEntity.self)       // schede create con "Crea la tua scheda"
-        try? context.delete(model: WeightEntryRecord.self)      // pesate del Profilo (grafico del peso)
-        try? context.save()
+        wipe(WorkoutSessionRecord.self, context)     // le serie collegate si cancellano a cascata
+        wipe(SetLogRecord.self, context)
+        wipe(ExerciseListRecord.self, context)
+        wipe(TrainingPlanRecord.self, context)
+        wipe(NutritionPlanRecord.self, context)
+        wipe(HealthProfileRecord.self, context)
+        wipe(CustomPlanEntity.self, context)         // schede create con "Crea la tua scheda"
+        wipe(WeightEntryRecord.self, context)        // pesate del Profilo (grafico del peso)
+        context.saveOrWarn()
+        PersistenceController.deleteUnreadableStore()
         WorkoutListStore.shared.clear()
         MonthlyPlanStore.shared.clear()      // scheda del mese rivista dall'AI (ricavata dallo storico)
         PlanReviewStore.shared.clear()       // revisione della scheda ogni due settimane (proposta e copia di prima)
         CustomPlanStore.shared.clear()       // schede create con "Crea la tua scheda"
         DraftStore.shared.clear()            // esercizio interrotto e scheda non salvata da riprendere
+    }
+
+    /// Cancella tutti gli elementi di un tipo. Se la cancellazione in blocco non riesce si cancellano uno per uno: non deve
+    /// restare niente senza che si sappia.
+    private static func wipe<T: PersistentModel>(_ type: T.Type, _ context: ModelContext) {
+        do { try context.delete(model: type) } catch {
+            for row in (try? context.fetch(FetchDescriptor<T>())) ?? [] { context.delete(row) }
+        }
     }
 
     /// Elimina tutti i dati locali dell'app (impostazioni incluse): al riavvio ricompaiono disclaimer e consenso.

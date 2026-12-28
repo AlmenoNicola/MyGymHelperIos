@@ -46,7 +46,7 @@ struct NutritionView: View {
     private func createProfile() {
         guard consentAt > 0, profiles.isEmpty else { return }
         context.insert(HealthProfileRecord())
-        try? context.save()
+        context.saveOrWarn()
     }
 }
 
@@ -105,7 +105,7 @@ private struct NutritionContent: View {
                 nutritionistSection
             }
         }
-        .onChange(of: profile.weightKg) { try? context.save() }
+        .onChange(of: profile.weightKg) { context.saveOrWarn() }
         .sheet(item: $importer.nutritionDraft) { draft in NutritionPlanReviewView(draft: draft) }
         .sheet(item: $editingPlan) { draft in NutritionPlanReviewView(draft: draft) }
         .importErrorAlert(importer)
@@ -164,7 +164,7 @@ private struct NutritionContent: View {
                     }
                 }
                 Button("history.delete", role: .destructive) {
-                    context.delete(record); try? context.save()
+                    context.delete(record); context.saveOrWarn()
                 }
                 .appType(.caption)
             }
@@ -189,13 +189,13 @@ private struct ProfileCard: View {
         let height = await HealthKitService.shared.latestHeightCm()
         if let weight { profile.weightKg = min(max((weight * 10).rounded() / 10, 30), 250) }
         if let height { profile.heightCm = min(max(height.rounded(), 120), 230) }
-        try? context.save()
+        context.saveOrWarn()
         healthMessage = (weight == nil && height == nil) ? "health.noData" : "health.imported"
     }
 
     private func intBinding(_ keyPath: ReferenceWritableKeyPath<HealthProfileRecord, Double>) -> Binding<Int> {
         Binding(get: { Int(profile[keyPath: keyPath].rounded()) },
-                set: { profile[keyPath: keyPath] = Double($0); try? context.save() })
+                set: { profile[keyPath: keyPath] = Double($0); context.saveOrWarn() })
     }
 
     private var diets: Set<DietType> { Set(profile.diets.compactMap(DietType.init(rawValue:))) }
@@ -209,7 +209,7 @@ private struct ProfileCard: View {
             }
             .pickerStyle(.segmented)
             CounterRow(title: "profile.age", value: Binding(get: { profile.age },
-                                                             set: { profile.age = $0; try? context.save() }),
+                                                             set: { profile.age = $0; context.saveOrWarn() }),
                        range: 18...100)
             // Peso scritto a mano (solo numeri, anche con i decimali) oppure con +/- di 1 kg.
             // Ogni cambio aggiorna anche la pesata di oggi (grafico del peso nel Profilo).
@@ -242,8 +242,8 @@ private struct ProfileCard: View {
         .tint(Theme.accent)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard()
-        .onChange(of: profile.sex) { try? context.save() }
-        .onChange(of: profile.activity) { try? context.save() }
+        .onChange(of: profile.sex) { context.saveOrWarn() }
+        .onChange(of: profile.activity) { context.saveOrWarn() }
     }
 
     /// Onnivora esclude le altre diete; le altre si possono combinare (es. vegana + senza glutine).
@@ -257,7 +257,7 @@ private struct ProfileCard: View {
             if set.isEmpty { set = [.omnivore] }
         }
         profile.diets = DietType.allCases.filter { set.contains($0) }.map(\.rawValue)
-        try? context.save()
+        context.saveOrWarn()
     }
 }
 
@@ -376,7 +376,7 @@ private struct TargetsCard: View {
     private func choose(_ goal: Goal, chosen: Bool) {
         profile.goal = goal.rawValue
         profile.goalChosen = chosen
-        try? context.save()
+        context.saveOrWarn()
     }
 
     var body: some View {
@@ -524,7 +524,7 @@ struct NutritionPlanReviewView: View {
         guard let data = try? JSONEncoder().encode(plan) else { return }
         for old in existing { context.delete(old) }
         context.insert(NutritionPlanRecord(data: data))
-        try? context.save()
+        context.saveOrWarn()
         dismiss()
     }
 }

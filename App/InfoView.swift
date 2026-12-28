@@ -128,6 +128,9 @@ struct InfoView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .glassCard()
 
+                // Copia dei dati da portare su un altro telefono (contiene dati sulla salute: solo con il consenso).
+                if granted { BackupCard() }
+
                 // Apple Salute: nascosto per ora (AppFeatures.healthSyncEnabled)
                 if AppFeatures.healthSyncEnabled { healthCard }
 

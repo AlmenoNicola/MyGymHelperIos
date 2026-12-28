@@ -27,14 +27,18 @@ public struct CoachingResult: Sendable, Equatable {
 
 /// Regole fisse (ex piano Mid, ora parte del Pro). Il piano Pro usa anche un motore adattivo (da sviluppare).
 public enum FixedCoaching {
+    /// `plannedSets` = serie previste (0 = non note): con meno serie fatte non si propone di aumentare.
     public static func advise(sets: [SetOutcome], isCompound: Bool, isLowerBody: Bool,
-                              maxSets: Int = 5, minSets: Int = 2) -> CoachingResult {
+                              maxSets: Int = 5, minSets: Int = 2, plannedSets: Int = 0) -> CoachingResult {
         let rest = isCompound ? 120 : 75
         guard !sets.isEmpty else { return CoachingResult(advice: [.keepAsIs], restSeconds: rest, reasonKey: "coach.nodata") }
         let completedCount = sets.filter(\.completed).count
         let allDone = completedCount == sets.count
         let stopped = sets.filter(\.stoppedEarly).count
 
+        if allDone && sets.count < plannedSets {
+            return CoachingResult(advice: [.keepAsIs], restSeconds: rest, reasonKey: "coach.cutshort")
+        }
         if allDone {
             var advice: [CoachingAdvice] = [.increaseWeight(byKg: isLowerBody ? 2.5 : 1.25)]
             if sets.count < maxSets && sets.count >= 3 { advice.append(.addSet) }

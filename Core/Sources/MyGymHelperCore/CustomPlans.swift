@@ -450,7 +450,7 @@ public enum CustomPlanCodec {
                 }
                 return PresetDay(titleKey: title, items: items)
             }
-            return CustomPlanRecord(id: id, name: str(r["name"]) ?? "", createdAt: num(r["createdAt"]).map { Int64($0) } ?? 0,
+            return CustomPlanRecord(id: id, name: str(r["name"]) ?? "", createdAt: JSONValue.int64(r["createdAt"]) ?? 0,
                                     input: input,
                                     plan: PresetPlan(id: CustomPlanGenerator.idPrefix + id, titleKey: "custom.title",
                                                      level: str(pv["level"]) ?? "beginner",
@@ -471,16 +471,6 @@ public enum CustomPlanCodec {
 
     // Letture tolleranti dei valori JSON (numeri come Int, Double o NSNumber).
     static func str(_ v: Any?) -> String? { v as? String }
-    static func num(_ v: Any?) -> Double? {
-        if let d = v as? Double { return d }
-        if let i = v as? Int { return Double(i) }
-        if let i = v as? Int64 { return Double(i) }
-        if let n = v as? NSNumber { return n.doubleValue }
-        return nil
-    }
-    static func int(_ v: Any?) -> Int? {
-        if let i = v as? Int { return i }
-        if let d = num(v) { return Int(d) }
-        return nil
-    }
+    static func num(_ v: Any?) -> Double? { JSONValue.num(v) }
+    static func int(_ v: Any?) -> Int? { JSONValue.int(v) }
 }

@@ -91,7 +91,7 @@ public enum ProfileStats {
 
     /// Millisecondi dal 1970 di una data (per chi usa Date nell'app).
     public static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000).rounded()) }
-    static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
+    public static func date(_ ms: Int64) -> Date { Date(timeIntervalSince1970: Double(ms) / 1000) }
 
     /// Calendario gregoriano nel fuso indicato, con la settimana che inizia di lunedì (come java.time su Android).
     static func calendar(_ zone: TimeZone) -> Calendar {

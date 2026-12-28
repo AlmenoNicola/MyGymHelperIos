@@ -172,7 +172,8 @@ public enum WorkoutListLogic {
     /// a corpo libero il peso si toglie (quello dell'esercizio originale non avrebbe senso). L'elenco non cambia.
     public static func alternativeParameters(_ parameters: WorkoutParameters, alternative: CatalogExercise) -> WorkoutParameters {
         guard CatalogFilter.isBodyweight(alternative) else { return parameters }
-        return .of(parameters.targets.map { SetTarget(reps: $0.reps, weightKg: 0) }, restSeconds: parameters.restSeconds)
+        return .of(parameters.targets.map { SetTarget(reps: $0.reps, weightKg: 0) }, restSeconds: parameters.restSeconds,
+                   timed: parameters.timed)
     }
 
     /// "Sostituisci nell'elenco": l'alternativa diventa definitiva. La riga resta la stessa (stesso id e stato

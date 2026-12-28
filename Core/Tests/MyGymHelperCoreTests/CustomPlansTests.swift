@@ -106,16 +106,21 @@ final class CustomPlansTests: XCTestCase {
     func testParametersFollowTheGoal() {
         let squat = byID["seed-squat"]!
         let curl = byID["seed-biceps-curl"]!
+        // Il peso di partenza segue StartingWeights (provato a parte); qui contano serie, ripetizioni e pausa.
+        func item(_ ex: CatalogExercise, _ sets: Int, _ reps: Int, _ rest: Int, _ i: CustomPlanInput) -> PresetItem {
+            PresetItem(ex.id, sets: sets, reps: reps, restSeconds: rest,
+                       weightKg: StartingWeights.suggest(ex, sex: i.sex, bodyWeightKg: i.weightKg, age: i.age, experience: i.experience) ?? 0)
+        }
         let gain = with { $0.goal = .gain; $0.experience = .intermediate }
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, gain), PresetItem("seed-squat", sets: 4, reps: 8, restSeconds: 120))
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(curl, muscle: .biceps, gain), PresetItem("seed-biceps-curl", sets: 3, reps: 10, restSeconds: 75))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, gain), item(squat, 4, 8, 120, gain))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(curl, muscle: .biceps, gain), item(curl, 3, 10, 75, gain))
         let lose = with { $0.goal = .lose }
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, lose), PresetItem("seed-squat", sets: 3, reps: 12, restSeconds: 60))
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(curl, muscle: .biceps, lose), PresetItem("seed-biceps-curl", sets: 3, reps: 15, restSeconds: 45))
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, base), PresetItem("seed-squat", sets: 3, reps: 10, restSeconds: 90))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, lose), item(squat, 3, 12, 60, lose))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(curl, muscle: .biceps, lose), item(curl, 3, 15, 45, lose))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, base), item(squat, 3, 10, 90, base))
         // Dai 50 anni: almeno 10 ripetizioni e 30" in più sui multiarticolari; dai 65 al massimo 3 serie
         let older = with { $0.goal = .gain; $0.experience = .advanced; $0.age = 66 }
-        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, older), PresetItem("seed-squat", sets: 3, reps: 10, restSeconds: 180))
+        XCTAssertEqual(CustomPlanGenerator.parametersFor(squat, muscle: .quads, older), item(squat, 3, 10, 180, older))
     }
 
     func testLoseAddsAPlyometricFinisherUnlessLowImpact() {
