@@ -1,8 +1,8 @@
 import SwiftUI
 import AuthenticationServices
 
-/// Account obbligatorio (dal 9 novembre 2026 l'accesso con Apple o Google si chiede prima di entrare nell'app): qui si vedono
-/// l'e-mail, l'uscita e l'eliminazione dell'account. I dati sanitari non vengono mai caricati.
+/// Account facoltativo: chi e' entrato vede l'e-mail, l'uscita e l'eliminazione dell'account; chi ha scelto "Continua senza
+/// account" puo' accedere da qui. I dati sanitari non vengono mai caricati.
 struct AccountView: View {
     @Environment(AccountService.self) private var account
     /// Pulsante Apple bianco sui fondi scuri, nero su quello chiaro (tema neutro con il telefono in modalita' chiara).
@@ -131,6 +131,8 @@ struct AccountView: View {
                 }
                 .buttonStyle(.glass).appType(.button)
             }
+
+            PasswordSignInView()
 
             if account.emailEnabled {
             VStack(alignment: .leading, spacing: 10) {

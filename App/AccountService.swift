@@ -4,7 +4,8 @@ import CryptoKit
 import Supabase
 import MyGymHelperCore
 
-/// Account obbligatorio su Supabase, accesso con Apple o Google (e-mail con codice e Facebook restano nel codice ma sono spenti).
+/// Account facoltativo su Supabase: accesso con Apple o Google, oppure con e-mail e password per gli account creati a mano
+/// (per esempio quello dei revisori di Apple). E-mail con codice e Facebook restano nel codice ma sono spenti.
 /// Serve a collegare gli abbonamenti alla persona (`appAccountToken`) e ad autenticare le chiamate al backend.
 /// I dati sanitari NON vengono mai caricati sul server.
 /// Configurazione in Info.plist: `MyGymHelperSupabaseURL` e `MyGymHelperSupabaseAnonKey`
@@ -31,11 +32,16 @@ final class AccountService {
     /// copre piu', cosi' non si perde quello che si stava facendo (19 novembre 2026, come su Android).
     private(set) var signedOutByUser = false
 
+    /// L'utente ha scelto "Continua senza account" (28 dicembre 2026, linea guida Apple 5.1.1(v)): l'app si apre con il piano
+    /// Free o con l'abbonamento dell'App Store. Si azzera con "Esci", cosi' ricompare la schermata di accesso.
+    private(set) var isGuest = UserDefaults.standard.bool(forKey: AccountService.guestKey)
+    private static let guestKey = "account.guest"
+
     var isConfigured: Bool { client != nil }
     var isSignedIn: Bool { userID != nil }
-    /// Accesso obbligatorio (9 novembre 2026): senza account Apple o Google non si apre l'app (se Supabase non e'
-    /// configurato non si blocca).
-    var loginRequired: Bool { isConfigured }
+    /// Si mostra la schermata di accesso finche' l'utente non entra o non sceglie di continuare senza account
+    /// (se Supabase non e' configurato non si mostra).
+    var loginRequired: Bool { isConfigured && !isGuest }
     /// Facebook va attivato anche in Supabase (Authentication > Providers): in Info.plist `MyGymHelperFacebookLogin` = YES.
     var facebookEnabled: Bool { false }   // 9 novembre 2026: tolto (prima da Info.plist MyGymHelperFacebookLogin)
     /// Accesso con e-mail e codice: per ora spento (in Info.plist `MyGymHelperEmailLogin` = YES per riattivarlo,
@@ -82,7 +88,10 @@ final class AccountService {
             // e, se il rinnovo fallisce, Supabase manda l'evento di uscita (session nil).
             sessionKnown = true
             userID = change.session?.user.id
-            if userID != nil { signedOutByUser = false }
+            if userID != nil {
+                signedOutByUser = false
+                if isGuest { setGuest(false) }
+            }
             email = change.session?.user.email
             usesApple = change.session?.user.identities?.contains { $0.provider == "apple" } ?? false
         }
@@ -139,6 +148,24 @@ final class AccountService {
 
     // MARK: - Accesso
 
+    /// "Continua senza account": l'app si apre subito; si puo' accedere piu' tardi da Impostazioni > Account.
+    func continueAsGuest() {
+        lastError = nil
+        signedOutByUser = false
+        setGuest(true)
+    }
+
+    private func setGuest(_ value: Bool) {
+        isGuest = value
+        UserDefaults.standard.set(value, forKey: Self.guestKey)
+    }
+
+    /// Accesso con e-mail e password: solo per account gia' creati in Supabase (dall'app non ci si registra).
+    @discardableResult
+    func signInWithPassword(email address: String, password: String) async -> Bool {
+        await run { client in _ = try await client.auth.signIn(email: address, password: password) }
+    }
+
     @discardableResult
     func sendEmailCode(to address: String) async -> Bool {
         await run { client in try await client.auth.signInWithOTP(email: address, shouldCreateUser: true) }
@@ -176,6 +203,7 @@ final class AccountService {
 
     func signOut() async {
         signedOutByUser = true
+        setGuest(false)
         _ = await run { client in try await client.auth.signOut() }
     }
 

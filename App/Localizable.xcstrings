@@ -1351,13 +1351,64 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to use the app"
+            "value" : "Optional: sign in to link your subscription"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accedi per usare l'app"
+            "value" : "Facoltativo: accedi per collegare l'abbonamento"
+          }
+        }
+      }
+    },
+    "account.password.note" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for accounts that already have a password."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo per chi ha già un account con password."
+          }
+        }
+      }
+    },
+    "account.password.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in with e-mail and password"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi con e-mail e password"
+          }
+        }
+      }
+    },
+    "account.passwordField" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
           }
         }
       }
@@ -1453,13 +1504,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Needed to use the app and link your subscription"
+            "value" : "Optional: links your subscription to you"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serve per usare l'app e collegare l'abbonamento"
+            "value" : "Facoltativo: collega l'abbonamento a te"
           }
         }
       }
@@ -1504,13 +1555,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An account is needed to use the app and links your subscription to you."
+            "value" : "The account is optional. It links your subscription to you, so you find it again on your other devices."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'account serve per usare l'app e collega l'abbonamento a te."
+            "value" : "L'account è facoltativo. Collega l'abbonamento a te, così lo ritrovi sugli altri tuoi dispositivi."
           }
         }
       }
@@ -6996,13 +7047,30 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To use MyGymHelper you need to sign up or sign in with Apple or Google. Your first sign-in creates your account; after that you stay signed in. Your health data stays on your iPhone."
+            "value" : "Sign in with Apple or Google to link your subscription to your account. Your first sign-in creates the account. You can also continue without one and sign in later from Settings. Your health data stays on your iPhone."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per usare MyGymHelper devi registrarti o accedere con Apple o Google. Il primo accesso crea il tuo account; le volte successive resti collegato. I dati sulla salute restano sul tuo iPhone."
+            "value" : "Accedi con Apple o Google per collegare l'abbonamento al tuo account. Il primo accesso crea l'account. Puoi anche continuare senza e accedere più tardi dalle Impostazioni. I dati sulla salute restano sul tuo iPhone."
+          }
+        }
+      }
+    },
+    "gate.skip" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue without an account"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua senza account"
           }
         }
       }
@@ -7013,13 +7081,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An Apple or Google account is required"
+            "value" : "The account is optional"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Serve un account Apple o Google"
+            "value" : "L'account è facoltativo"
           }
         }
       }
@@ -7030,13 +7098,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sign in to continue"
+            "value" : "Sign in or continue"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accedi per continuare"
+            "value" : "Accedi o continua"
           }
         }
       }

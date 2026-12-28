@@ -62,8 +62,8 @@ struct MyGymHelperApp: App {
                 }
                 .modelContainer(PersistenceController.container)
                 .onChange(of: account.isSignedIn, initial: true) { _, signedIn in if signedIn { entered = true } }
-                // Copertina a tutto schermo finché mancano disclaimer, scelta sul consenso o accesso (obbligatorio dal
-                // 9 novembre 2026). Il contenuto della copertina non eredita l'ambiente qui sopra: l'account si passa a parte.
+                // Copertina a tutto schermo finché mancano disclaimer, scelta sul consenso o accesso (oppure
+                // "Continua senza account"). Il contenuto della copertina non eredita l'ambiente qui sopra: l'account si passa a parte.
                 .fullScreenCover(isPresented: .constant(Disclaimer.needsAcceptance(accepted: disclaimerAccepted, acceptedVersion: disclaimerVersion)
                                                         || !consentDecided
                                                         || needsLogin)) {

@@ -28,7 +28,8 @@ EMAIL = "mygymhelper@gmail.com"
 SITO = "https://mygymhelper-site.github.io/"
 DATA = {"it": "9 novembre 2026", "en": "9 November 2026"}
 # Date proprie di un documento (se cambia solo quello): disclaimer rivisto con le indicazioni del legale.
-DATA_DOC = {"disclaimer": {"it": "27 novembre 2026", "en": "27 November 2026"}}
+DATA_DOC = {"privacy": {"it": "28 dicembre 2026", "en": "28 December 2026"},
+            "disclaimer": {"it": "27 novembre 2026", "en": "27 November 2026"}}
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "legal"
@@ -101,7 +102,7 @@ PAGES = {  # chiave -> nome del file per lingua e voce del menu
 
 DELETE_PAGE = {
     "it": f"""# Eliminare l'account {APP_NAME}
-Per usare {APP_NAME} serve un account (accesso con Google, o con Apple su iPhone). Puoi eliminarlo in qualsiasi momento.
+Su Android {APP_NAME} richiede un account (accesso con Google); su iPhone l'account è facoltativo (accesso con Apple o Google). Puoi eliminarlo in qualsiasi momento.
 ## Dall'app (consigliato)
 - Apri {APP_NAME} e vai in **Impostazioni > Account**.
 - Tocca **Elimina account** e conferma.
@@ -116,7 +117,7 @@ Eliminare l'account non annulla l'abbonamento, che è gestito dallo store:
 Non conserviamo dati di pagamento né dati sulla salute: restano rispettivamente allo store e sul tuo telefono. Per maggiori dettagli leggi l'informativa sulla privacy: {SITO}it/privacy.html
 """,
     "en": f"""# Deleting your {APP_NAME} account
-{APP_NAME} requires an account (sign in with Google, or with Apple on iPhone). You can delete it at any time.
+On Android {APP_NAME} requires an account (sign in with Google); on iPhone the account is optional (sign in with Apple or Google). You can delete it at any time.
 ## From the app (recommended)
 - Open {APP_NAME} and go to **Settings > Account**.
 - Tap **Delete account** and confirm.

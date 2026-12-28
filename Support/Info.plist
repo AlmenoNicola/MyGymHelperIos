@@ -11,9 +11,9 @@
 	<string></string>
 	<!-- Progetto Supabase (Dashboard > Project Settings > API). Vuote = niente account e niente catalogo online. -->
 	<key>MyGymHelperSupabaseURL</key>
-	<string></string>
+	<string>https://xydfakxpybmqtbpglipx.supabase.co</string>
 	<key>MyGymHelperSupabaseAnonKey</key>
-	<string></string>
+	<string>sb_publishable_CGETSjtgesJTMuU_4FjMdA_B5lqOqOA</string>
 	<!-- Accesso con Facebook: YES solo dopo averlo attivato in Supabase (Authentication > Providers > Facebook). -->
 	<key>MyGymHelperFacebookLogin</key>
 	<false/>
@@ -60,10 +60,5 @@
 	<string>https://mygymhelper-site.github.io/privacy.html</string>
 	<key>MyGymHelperTermsURL</key>
 	<string></string>
-	<!-- Supabase config. -->
-	<key>MyGymHelperSupabaseURL</key>
-	<string>https://xydfakxpybmqtbpglipx.supabase.co</string>
-	<key>MyGymHelperSupabaseAnonKey</key>
-	<string>sb_publishable_CGETSjtgesJTMuU_4FjMdA_B5lqOqOA</string>
 </dict>
 </plist>

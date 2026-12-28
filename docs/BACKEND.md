@@ -41,6 +41,10 @@ un avviso). Per provare accesso con e-mail, Google, Facebook (e Apple su iPhone)
   (accesso nativo dall'app: non servono chiave segreta né redirect).
 - **Google**: Providers > Google attivo con Client ID e Secret creati in Google Cloud (tipo "Web application",
   redirect `https://<ref>.supabase.co/auth/v1/callback`).
+- **E-mail e password** (account di prova per i revisori di Apple, dal 28 dicembre 2026): Providers > Email attivo, con
+  "Confirm email" acceso. Authentication > Users > Add user > Create new user: e-mail diversa da quelle già usate, password
+  lunga, "Auto Confirm User" acceso. Poi `select * from licensing.grant_free_license('<e-mail>', '2027-12-31', 'pro', 'revisione Apple');`.
+  Dall'app non ci si registra con l'e-mail: si entra solo con account già creati qui.
 - Authentication > URL Configuration > Redirect URLs: aggiungi `mygymhelper://login-callback`.
 - **Facebook** (Android e iOS, senza SDK di Facebook: l'accesso si apre nel browser e torna all'app):
   1. developers.facebook.com > Le mie app > Crea app; caso d'uso "Autenticazione e creazione di account con

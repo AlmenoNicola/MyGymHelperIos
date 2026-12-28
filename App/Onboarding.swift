@@ -3,7 +3,7 @@ import AuthenticationServices
 import MyGymHelperCore
 
 /// Prima installazione: prima il disclaimer, poi la richiesta di consenso (separata e facoltativa), poi l'accesso
-/// con Apple o Google (obbligatorio dal 9 novembre 2026).
+/// (facoltativo dal 28 dicembre 2026: si puo' continuare senza account).
 struct OnboardingFlow: View {
     @AppStorage(Disclaimer.acceptedDefaultsKey) private var disclaimerAccepted = false
     @AppStorage(ConsentStore.decidedKey) private var consentDecided = false
@@ -29,8 +29,8 @@ struct OnboardingFlow: View {
     }
 }
 
-/// Accesso obbligatorio (9 novembre 2026): dopo disclaimer e consenso, senza account Apple o Google non si entra.
-/// Il primo accesso crea anche l'account; la sessione resta salvata, quindi si chiede solo la prima volta.
+/// Accesso dopo disclaimer e consenso: con Apple, con Google, con e-mail e password (account creati a mano) oppure
+/// "Continua senza account". Il primo accesso con Apple o Google crea l'account; la sessione resta salvata.
 struct LoginGateView: View {
     @Environment(AccountService.self) private var account
     /// Pulsante Apple bianco sui fondi scuri, nero su quello chiaro (come in AccountView).
@@ -45,6 +45,7 @@ struct LoginGateView: View {
                 ScrollView {
                     VStack(spacing: 12) {
                         Text("gate.body").appType(.secondary).frame(maxWidth: .infinity, alignment: .leading).glassCard()
+                        PasswordSignInView()
                         if let error = account.lastError { Text(error).appType(.caption).foregroundStyle(.orange) }
                     }
                 }
@@ -68,9 +69,52 @@ struct LoginGateView: View {
                     Label("account.google", systemImage: "globe").appType(.button).frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glass)
+                Button("gate.skip") { account.continueAsGuest() }
+                    .appType(.button)
+                    .padding(.vertical, 6)
             }
             .padding(20)
         }
+    }
+}
+
+/// Accesso con e-mail e password, chiuso finche' non si tocca: serve a chi ha un account creato a mano (per esempio i
+/// revisori di Apple). Dall'app non ci si registra con l'e-mail.
+struct PasswordSignInView: View {
+    @Environment(AccountService.self) private var account
+    @State private var email = ""
+    @State private var password = ""
+
+    private var cleanEmail: String { email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+
+    var body: some View {
+        DisclosureGroup("account.password.title") {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("account.password.note").appType(.caption).foregroundStyle(.secondary)
+                TextField("account.emailField", text: $email)
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(12)
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                SecureField("account.passwordField", text: $password)
+                    .textContentType(.password)
+                    .padding(12)
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
+                Button("account.verify") {
+                    Task {
+                        if await account.signInWithPassword(email: cleanEmail, password: password) { password = "" }
+                    }
+                }
+                .buttonStyle(.glassProminent).appType(.button).tint(Theme.accent)
+                .disabled(!cleanEmail.contains("@") || password.isEmpty || account.isWorking)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
+        }
+        .tint(Theme.accent)
+        .glassCard(padding: 16)
     }
 }
 

@@ -2076,3 +2076,15 @@ Parte da `claude/mygymhelper-ios-sync-295e1f` (allineamento del 3 dicembre, mai 
 - Le ripetizioni indicate dall'utente ("Mi sono fermato", "Correggi serie") valgono come affidabili per i record.
 - `.github/workflows/ci.yml`: test del Core e compilazione dell'app su macOS.
 - Da provare su iPhone: salvataggio e ripristino della copia (anche da Android), avviso con memoria piena, grafici.
+
+## 28 dicembre 2026 – Preparazione all'invio ad Apple (branch `claude/nice-turing-pp8t0y`, da `spinta`)
+- Accesso facoltativo su iOS (linea guida 5.1.1(v)): "Continua senza account" in `LoginGateView`
+  (`AccountService.isGuest`, `continueAsGuest()`); si accede più tardi da Impostazioni > Account. "Esci" ed "Elimina
+  account" fanno ricomparire la schermata. Android non cambia: accesso con Google obbligatorio.
+- `PasswordSignInView`: accesso con e-mail e password, solo per account creati in Supabase (revisori di Apple), vedi
+  `BACKEND.md`.
+- Firma Release automatica (il Team si sceglie in Xcode), chiavi Supabase doppie tolte da `Info.plist`, "Nome" aggiunto a
+  `PrivacyInfo.xcprivacy`, informativa e pagina di eliminazione aggiornate (account facoltativo su iPhone).
+- Il file `Localizable.xcstrings` è la fonte anche dei testi Android: prima di rigenerare `strings.xml` controllare
+  `gate.*` e `account.*`, che ora dicono che l'account è facoltativo.
+- Compilazione dell'app con Xcode e prova su iPhone: da fare.
