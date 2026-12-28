@@ -30,7 +30,7 @@ struct HistoryView: View {
                     }
                     .padding(14)
                     .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 16))
-                    let days = HistoryDays.of(logs, zone: .current, query: query, name: name)
+                    let days = HistoryDays.of(logs, zone: .current, query: query) { name($0) }
                     if days.isEmpty && !logs.isEmpty {
                         Text("history.noResults").appType(.body).foregroundStyle(.secondary)
                     }
