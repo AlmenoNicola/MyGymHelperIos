@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Test del Core
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+        working-directory: Core
+
+  app:
+    name: Compilazione dell'app
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      # Simulatore e niente firma: serve solo a sapere se l'app si compila.
+      - run: >
+          set -o pipefail;
+          xcodebuild build -project MyGymHelper.xcodeproj -scheme MyGymHelper -configuration Debug
+          -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+          | grep -E "error:|warning: .*(App|Core)/|BUILD|failed" 
+        shell: bash
