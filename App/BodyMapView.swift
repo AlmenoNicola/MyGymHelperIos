@@ -233,29 +233,3 @@ struct SelectedMuscleChips: View {
         }
     }
 }
-
-/// Blocchi predefiniti (braccia, gambe, torace...): un tocco seleziona tutti i muscoli della zona.
-struct RegionChips: View {
-    @Binding var selected: Set<MuscleGroup>
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
-                ForEach(BodyRegion.allCases, id: \.self) { region in
-                    let all = Set(region.muscles)
-                    let on = all.isSubset(of: selected)
-                    Button {
-                        if on { selected.subtract(all) } else { selected.formUnion(all) }
-                    } label: {
-                        Label(region.title, systemImage: region.symbol)
-                            .appType(.secondary, weight: .semibold)
-                            .padding(.horizontal, 14).padding(.vertical, 9)
-                            .foregroundStyle(on ? Color.white : Color.primary)
-                            .background(on ? AnyShapeStyle(Theme.accentGradient) : AnyShapeStyle(Color.primary.opacity(0.10)), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-}
