@@ -2088,3 +2088,6 @@ Parte da `claude/mygymhelper-ios-sync-295e1f` (allineamento del 3 dicembre, mai 
 - Il file `Localizable.xcstrings` è la fonte anche dei testi Android: prima di rigenerare `strings.xml` controllare
   `gate.*` e `account.*`, che ora dicono che l'account è facoltativo.
 - Compilazione dell'app con Xcode e prova su iPhone: da fare.
+- Build 1.0 (1) scartata da Apple il 28 dicembre 2026 (ITMS-90683): rimessa `NSHealthShareUsageDescription` in
+  `Support/Info.plist` e `InfoPlist.xcstrings`. Serve anche se l'app non legge dati da Salute, finche' il codice
+  HealthKit resta nell'app. Il prossimo caricamento deve avere build 2 o superiore.

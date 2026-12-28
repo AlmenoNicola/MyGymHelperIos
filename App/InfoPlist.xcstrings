@@ -47,6 +47,23 @@
         }
       }
     },
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MyGymHelper does not read your Health data: it only saves your strength workouts to Health, if you turn on the connection."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MyGymHelper non legge i tuoi dati di Salute: ci salva solo i tuoi allenamenti di forza, se attivi il collegamento."
+          }
+        }
+      }
+    },
     "NSHealthUpdateUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {

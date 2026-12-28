@@ -24,6 +24,10 @@
 	<!-- Apple Music (facoltativo, Voce e musica): testo tradotto in App/InfoPlist.xcstrings. -->
 	<key>NSAppleMusicUsageDescription</key>
 	<string>MyGymHelper starts and pauses Apple Music during your workout, if you turn it on in Voice and music.</string>
+	<!-- Richiesto da Apple (ITMS-90683) perche' il codice di Apple Salute, spento, e' ancora nell'app. L'app non legge
+	     dati da Salute e non mostra questo testo. Tradotto in App/InfoPlist.xcstrings. -->
+	<key>NSHealthShareUsageDescription</key>
+	<string>MyGymHelper does not read your Health data: it only saves your strength workouts to Health, if you turn on the connection.</string>
 	<!-- Spotify (facoltativo, Voce e musica): Client ID dell'app creata su developer.spotify.com. Vuoto = Spotify spento. -->
 	<!-- Nella dashboard Spotify registrare i Redirect URI mygymhelper://spotify-auth e mygymhelper://spotify-remote. -->
 	<key>MyGymHelperSpotifyClientID</key>
